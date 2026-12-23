@@ -5,7 +5,7 @@ import { AppShell } from '@/components/AppShell';
 import { IndiaAddressPicker, AddressValue } from '@/components/IndiaAddressPicker';
 import { A4Receipt, ReceiptData } from '@/components/A4Receipt';
 import { calculateBill } from '@/lib/gst';
-import { Search, Plus, Trash2, Printer, Download, Eye, CheckCircle2, Loader2 } from 'lucide-react';
+import { Search, Plus, Trash2, Printer, Download, Eye, CheckCircle2, Loader2, MessageCircle } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
@@ -89,6 +89,8 @@ export default function BillingPage() {
   const [savedReceipt, setSavedReceipt] = useState<ReceiptData | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [waModalOpen, setWaModalOpen] = useState(false);
+  const [waMessage, setWaMessage] = useState('');
   const receiptRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -221,13 +223,89 @@ export default function BillingPage() {
     }
   }
 
+  function openWhatsAppPreview() {
+    if (!savedReceipt) return;
+    const itemsText = savedReceipt.items
+      .map((i, idx) => `${idx + 1}. ${i.productBrand} ${i.productName} x${i.quantity} = ₹${i.totalAmount.toFixed(2)}`)
+      .join('\n');
+    const msg = [
+      `*${savedReceipt.shop.name.toUpperCase()}*`,
+      `_CUSTOMER COPY_`,
+      `━━━━━━━━━━━━━━━━━━━━`,
+      `Address: ${savedReceipt.shop.address}, ${savedReceipt.shop.district}, ${savedReceipt.shop.state} - ${savedReceipt.shop.pinCode}`,
+      `Ph: ${savedReceipt.shop.phone}${savedReceipt.shop.gstNumber ? ` | GSTIN: ${savedReceipt.shop.gstNumber}` : ''}`,
+      `━━━━━━━━━━━━━━━━━━━━`,
+      `*Receipt No:* ${savedReceipt.formattedNumber}`,
+      `*Date:* ${new Date(savedReceipt.createdAt).toLocaleString('en-IN')}`,
+      `*Customer:* ${savedReceipt.customer.fullName} (${savedReceipt.customer.mobile})`,
+      `━━━━━━━━━━━━━━━━━━━━`,
+      `*ITEMS PURCHASED:*`,
+      itemsText,
+      `━━━━━━━━━━━━━━━━━━━━`,
+      `Subtotal: ₹${savedReceipt.subtotal.toFixed(2)}`,
+      savedReceipt.isInterState
+        ? `IGST: ₹${savedReceipt.igstAmount.toFixed(2)}`
+        : `CGST: ₹${savedReceipt.cgstAmount.toFixed(2)} | SGST: ₹${savedReceipt.sgstAmount.toFixed(2)}`,
+      ...(savedReceipt.discount > 0 ? [`Discount: -₹${savedReceipt.discount.toFixed(2)}`] : []),
+      `*GRAND TOTAL: ₹${savedReceipt.grandTotal.toFixed(2)}*`,
+      `━━━━━━━━━━━━━━━━━━━━`,
+      `Thank you for shopping with us!`,
+      `_Powered by BADAM SUDHEER REDDY BILL PRO_`,
+    ].join('\n');
+    setWaMessage(msg);
+    setWaModalOpen(true);
+  }
+
+  async function confirmSendWhatsApp(finalMsg: string) {
+    if (!savedReceipt) return;
+    setWaModalOpen(false);
+    const customerHalf = document.getElementById('customer-copy-half');
+    if (customerHalf) {
+      try {
+        const canvas = await html2canvas(customerHalf, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+        });
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF('p', 'mm', [210, 145]);
+        pdf.addImage(imgData, 'PNG', 0, 0, 210, 145);
+        const pdfBlob = pdf.output('blob');
+        const fileName = `Customer-Copy-${savedReceipt.formattedNumber}.pdf`;
+        const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
+        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+          await navigator.share({
+            files: [pdfFile],
+            title: `Receipt ${savedReceipt.formattedNumber}`,
+            text: finalMsg,
+          });
+          return;
+        }
+        pdf.save(fileName);
+      } catch {
+        // continue to WhatsApp
+      }
+    }
+    const phone = savedReceipt.customer.mobile.replace(/\D/g, '');
+    const waPhone = phone.length === 10 ? `91${phone}` : phone;
+    window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(finalMsg)}`, '_blank');
+  }
+
   async function handleDownloadPdf() {
     if (!receiptRef.current || !savedReceipt) return;
-    const canvas = await html2canvas(receiptRef.current, { scale: 2, useCORS: true });
-    const imgData = canvas.toDataURL('image/png');
-    const pdf = new jsPDF('p', 'mm', 'a4');
-    pdf.addImage(imgData, 'PNG', 0, 0, 210, 297);
-    pdf.save(`Receipt-${savedReceipt.formattedNumber}.pdf`);
+    try {
+      const canvas = await html2canvas(receiptRef.current, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+      });
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      pdf.addImage(imgData, 'PNG', 0, 0, 210, 297);
+      pdf.save(`Receipt-${savedReceipt.formattedNumber}.pdf`);
+    } catch {
+      window.print();
+    }
   }
 
   const filteredCustomers = custSearch.trim()

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { AppShell } from '@/components/AppShell';
-import { Search, Plus, Loader2, Package } from 'lucide-react';
+import { Search, Plus, Loader2, Package, Pencil, Trash2 } from 'lucide-react';
 
 interface Shop {
   id: string;
@@ -29,6 +29,7 @@ export default function ProductsPage() {
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   const [brand, setBrand] = useState('');
   const [name, setName] = useState('');
@@ -66,13 +67,34 @@ export default function ProductsPage() {
     fetchProducts();
   }, [fetchProducts]);
 
+  async function handleDelete(p: Product) {
+    if (!confirm(`Delete "${p.brand} ${p.name}"?`)) return;
+    const res = await fetch(`/api/products/${p.id}`, { method: 'DELETE' });
+    if (res.ok) fetchProducts();
+  }
+
+  function startEdit(p: Product) {
+    setEditingId(p.id);
+    setBrand(p.brand);
+    setName(p.name);
+    setCategory(p.category);
+    setSku(p.sku);
+    setPurchasePrice(p.purchasePrice);
+    setSellingPrice(p.sellingPrice);
+    setGstPercentage(p.gstPercentage);
+    setMinStockAlert(p.minStockAlert);
+    setShowForm(true);
+  }
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setError('');
     setSaving(true);
     try {
-      const res = await fetch('/api/products', {
-        method: 'POST',
+      const url = editingId ? `/api/products/${editingId}` : '/api/products';
+      const method = editingId ? 'PATCH' : 'POST';
+      const res = await fetch(url, {
+        method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           shopId,
@@ -91,9 +113,10 @@ export default function ProductsPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || 'Failed to add product');
+        setError(data.error || 'Failed to save product');
       } else {
         setShowForm(false);
+        setEditingId(null);
         setBrand('');
         setName('');
         setDescription('');
@@ -321,6 +344,7 @@ export default function ProductsPage() {
                     <th className="px-4 py-3">Selling Price</th>
                     <th className="px-4 py-3">GST %</th>
                     <th className="px-4 py-3">Stock</th>
+                    <th className="px-4 py-3 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -347,6 +371,24 @@ export default function ProductsPage() {
                           >
                             {qty} units
                           </span>
+                        </td>
+                        <td className="px-4 py-3 text-right space-x-2">
+                          <button
+                            type="button"
+                            onClick={() => startEdit(p)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-medium text-slate-800"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDelete(p)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-xs font-medium text-rose-700"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            Delete
+                          </button>
                         </td>
                       </tr>
                     );

@@ -64,7 +64,7 @@ export default function RegisterPage() {
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Rajesh Kumar"
+              placeholder="e.g. Badam Sudheer Reddy"
               className="w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
               required
             />

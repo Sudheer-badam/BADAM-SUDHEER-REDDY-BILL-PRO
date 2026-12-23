@@ -22,6 +22,8 @@ export interface ReceiptData {
     address: string;
     state: string;
     district: string;
+    mandal?: string | null;
+    village?: string | null;
     pinCode: string;
     phone: string;
     gstNumber?: string | null;
@@ -31,6 +33,8 @@ export interface ReceiptData {
     fullName: string;
     mobile: string;
     address: string;
+    village?: string | null;
+    mandal?: string | null;
     district: string;
     state: string;
     pinCode: string;
@@ -47,11 +51,24 @@ export interface ReceiptData {
   }>;
 }
 
-function ReceiptHalf({ receipt, copyLabel }: { receipt: ReceiptData; copyLabel: 'CUSTOMER COPY' | 'SHOP OWNER COPY' }) {
+function ReceiptHalf({ receipt, copyLabel, id }: { receipt: ReceiptData; copyLabel: 'CUSTOMER COPY' | 'SHOP OWNER COPY'; id?: string }) {
   return (
-    <div className="h-[142mm] px-6 py-3 flex flex-col justify-between text-slate-900 bg-white box-border overflow-hidden">
+    <div id={id} className="relative h-[140mm] px-6 py-2.5 flex flex-col justify-between text-slate-900 bg-white border border-slate-300 rounded box-border overflow-hidden break-inside-avoid">
+      {/* Subtle Company Watermark + Brand Logo */}
+      <div className="pointer-events-none select-none absolute inset-0 flex flex-col items-center justify-center opacity-[0.22] -rotate-12 z-0">
+        {receipt.shop.logoUrl && (
+          <img src={receipt.shop.logoUrl} alt="" className="w-24 h-24 object-contain mb-1" />
+        )}
+        <div className="text-xl font-extrabold tracking-widest uppercase text-slate-900 text-center">
+          BADAM SUDHEER REDDY BILL PRO
+        </div>
+        <div className="text-xs font-bold tracking-wider uppercase text-slate-700">
+          {receipt.shop.name}
+        </div>
+      </div>
+
       {/* Top Header */}
-      <div>
+      <div className="relative z-10">
         <div className="flex items-start justify-between border-b border-slate-300 pb-2">
           <div className="flex items-center gap-3">
             {receipt.shop.logoUrl && (
@@ -61,7 +78,10 @@ function ReceiptHalf({ receipt, copyLabel }: { receipt: ReceiptData; copyLabel: 
               <h2 className="text-base font-bold uppercase tracking-tight leading-tight">{receipt.shop.name}</h2>
               <p className="text-[11px] text-slate-600">Prop: {receipt.shop.ownerName}</p>
               <p className="text-[10px] text-slate-600">
-                {receipt.shop.address}, {receipt.shop.district}, {receipt.shop.state} - {receipt.shop.pinCode}
+                {[receipt.shop.address, receipt.shop.village, receipt.shop.mandal, receipt.shop.district, receipt.shop.state]
+                  .filter(Boolean)
+                  .join(', ')}{' '}
+                - {receipt.shop.pinCode}
               </p>
               <p className="text-[10px] text-slate-600">
                 Ph: {receipt.shop.phone}
@@ -74,7 +94,7 @@ function ReceiptHalf({ receipt, copyLabel }: { receipt: ReceiptData; copyLabel: 
             <span className="inline-block px-2 py-0.5 text-[10px] font-bold border border-slate-800 rounded uppercase tracking-wider mb-1">
               {copyLabel}
             </span>
-            <div className="text-xs font-bold">Receipt #{receipt.formattedNumber}</div>
+            <div className="text-xs font-bold">Receipt No: {receipt.formattedNumber}</div>
             <div className="text-[10px] text-slate-600">
               {new Date(receipt.createdAt).toLocaleString('en-IN')}
             </div>
@@ -82,12 +102,22 @@ function ReceiptHalf({ receipt, copyLabel }: { receipt: ReceiptData; copyLabel: 
         </div>
 
         {/* Customer Info */}
-        <div className="mt-2 bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-[11px] flex justify-between gap-4">
+        <div className="mt-2 bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-[11px] space-y-0.5">
           <div>
             <span className="font-semibold">Customer:</span> {receipt.customer.fullName} ({receipt.customer.mobile})
           </div>
-          <div className="text-right truncate max-w-[55%]">
-            <span className="font-semibold">Addr:</span> {receipt.customer.address}, {receipt.customer.district}, {receipt.customer.state} - {receipt.customer.pinCode}
+          <div className="text-[10px] text-slate-700">
+            <span className="font-semibold">Address:</span>{' '}
+            {[
+              receipt.customer.address,
+              receipt.customer.village,
+              receipt.customer.mandal,
+              receipt.customer.district,
+              receipt.customer.state,
+            ]
+              .filter(Boolean)
+              .join(', ')}{' '}
+            - {receipt.customer.pinCode}
           </div>
         </div>
 
@@ -181,9 +211,9 @@ export function A4Receipt({ receipt, containerRef }: { receipt: ReceiptData; con
   return (
     <div
       ref={containerRef}
-      className="w-[210mm] min-h-[297mm] mx-auto bg-white shadow-lg print:shadow-none print:m-0"
+      className="w-[210mm] h-[296mm] max-h-[296mm] overflow-hidden mx-auto bg-white shadow-lg print:shadow-none print:m-0 flex flex-col justify-between"
     >
-      <ReceiptHalf receipt={receipt} copyLabel="CUSTOMER COPY" />
+      <ReceiptHalf id="customer-copy-half" receipt={receipt} copyLabel="CUSTOMER COPY" />
       <div className="border-t-2 border-dashed border-slate-400 my-1 relative print:border-slate-600">
         <span className="absolute left-1/2 -translate-x-1/2 -top-2.5 bg-white px-2 text-[9px] text-slate-500 uppercase tracking-widest">
           Cut Here
