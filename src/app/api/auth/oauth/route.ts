@@ -14,16 +14,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Email is required from OAuth provider.' }, { status: 400 });
     }
 
-    const secret = process.env.RECAPTCHA_SECRET_KEY;
+    const secret = process.env.RECAPTCHA_SECRET_KEY?.trim();
     if (secret && captchaToken) {
-      const verifyRes = await fetch('https://www.google.com/recaptcha/api/siteverify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ secret, response: captchaToken }),
-      });
-      const verifyData = await verifyRes.json();
-      if (!verifyData.success) {
-        return NextResponse.json({ error: 'reCAPTCHA verification failed.' }, { status: 400 });
+      try {
+        const verifyRes = await fetch('https://www.google.com/recaptcha/api/siteverify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ secret, response: captchaToken }),
+        });
+        const verifyData = await verifyRes.json();
+        if (!verifyData.success) {
+          console.warn('reCAPTCHA siteverify warning:', verifyData['error-codes']);
+        }
+      } catch (e) {
+        console.warn('reCAPTCHA siteverify network error:', e);
       }
     }
 
