@@ -36,3 +36,71 @@ body {
     print-color-adjust: exact;
   }
 }
+
+/* Global readability & mobile-first touch targets */
+html {
+  font-size: 16px;
+}
+
+@media screen and (max-width: 640px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important; /* Prevents iOS auto-zoom on focus */
+    min-height: 44px;
+  }
+  button,
+  a {
+    min-height: 40px;
+  }
+}
+
+input,
+select,
+textarea {
+  font-size: 0.95rem;
+}
+
+label {
+  font-size: 0.875rem;
+}
+
+/* Professional color & typography polish */
+body {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+h1 {
+  font-size: 1.65rem;
+  line-height: 2.1rem;
+  letter-spacing: -0.02em;
+  color: #0f172a;
+}
+
+h2 {
+  font-size: 1.2rem;
+  line-height: 1.6rem;
+  color: #1e293b;
+}
+
+/* Unified executive color palette across all pages */
+body {
+  background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+  min-height: 100vh;
+}
+
+.bg-emerald-600 {
+  background-image: linear-gradient(to right, #059669, #0d9488);
+}
+
+.bg-emerald-600:hover {
+  background-image: linear-gradient(to right, #047857, #0f766e);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: #059669 !important;
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15) !important;
+}
