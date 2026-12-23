@@ -1,0 +1,262 @@
+import { NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { getSessionUser } from '@/lib/auth';
+import { calculateBill } from '@/lib/gst';
+
+export async function GET(req: Request) {
+  const user = await getSessionUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const { searchParams } = new URL(req.url);
+  const shopId = searchParams.get('shopId');
+  const q = (searchParams.get('q') ?? '').trim();
+  const from = searchParams.get('from');
+  const to = searchParams.get('to');
+
+  const ownerShops = await prisma.shop.findMany({
+    where: { ownerId: user.id },
+    select: { id: true },
+  });
+  const allowedShopIds = ownerShops.map((s) => s.id);
+
+  if (shopId && !allowedShopIds.includes(shopId)) {
+    return NextResponse.json({ error: 'Shop not found' }, { status: 404 });
+  }
+
+  const dateFilter: { gte?: Date; lte?: Date } = {};
+  if (from) dateFilter.gte = new Date(from);
+  if (to) {
+    const end = new Date(to);
+    end.setHours(23, 59, 59, 999);
+    dateFilter.lte = end;
+  }
+
+  const receipts = await prisma.receipt.findMany({
+    where: {
+      shopId: shopId ? shopId : { in: allowedShopIds },
+      ...(from || to ? { createdAt: dateFilter } : {}),
+      ...(q
+        ? {
+            OR: [
+              { formattedNumber: { contains: q } },
+              { customer: { fullName: { contains: q } } },
+              { customer: { mobile: { contains: q } } },
+              { shop: { name: { contains: q } } },
+              { items: { some: { productName: { contains: q } } } },
+            ],
+          }
+        : {}),
+    },
+    include: {
+      shop: { select: { id: true, name: true } },
+      customer: { select: { id: true, fullName: true, mobile: true } },
+      items: true,
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 100,
+  });
+
+  return NextResponse.json({ receipts });
+}
+
+export async function POST(req: Request) {
+  const user = await getSessionUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  try {
+    const body = await req.json();
+    const shopId = String(body.shopId ?? '');
+    const idempotencyKey = String(body.idempotencyKey ?? '').trim();
+    const discount = Math.max(0, Number(body.discount ?? 0));
+    const isInterState = Boolean(body.isInterState);
+    const taxInclusive = Boolean(body.taxInclusive);
+    const notes = body.notes ? String(body.notes).trim() : null;
+    const customerInput = body.customer;
+    const itemsInput = Array.isArray(body.items) ? body.items : [];
+
+    if (!shopId || !idempotencyKey || !customerInput || itemsInput.length === 0) {
+      return NextResponse.json(
+        { error: 'Shop, idempotencyKey, customer details, and at least one item are required.' },
+        { status: 400 }
+      );
+    }
+
+    // Check idempotency first to prevent duplicate receipts on double-click
+    const existingReceipt = await prisma.receipt.findUnique({
+      where: { idempotencyKey },
+      include: {
+        shop: { include: { signature: true, settings: true } },
+        customer: true,
+        items: true,
+      },
+    });
+    if (existingReceipt) {
+      return NextResponse.json({ receipt: existingReceipt, deduplicated: true });
+    }
+
+    const shop = await prisma.shop.findFirst({
+      where: { id: shopId, ownerId: user.id },
+      include: { settings: true },
+    });
+    if (!shop) return NextResponse.json({ error: 'Shop not found' }, { status: 404 });
+
+    const receipt = await prisma.$transaction(async (tx) => {
+      // 1. Upsert customer
+      const mobile = String(customerInput.mobile ?? '').trim();
+      const fullName = String(customerInput.fullName ?? '').trim();
+      if (!mobile || !fullName) {
+        throw new Error('CUSTOMER_REQUIRED');
+      }
+
+      const customer = await tx.customer.upsert({
+        where: { shopId_mobile: { shopId, mobile } },
+        update: {
+          fullName,
+          address: String(customerInput.address ?? '').trim(),
+          state: String(customerInput.state ?? '').trim(),
+          district: String(customerInput.district ?? '').trim(),
+          mandal: customerInput.mandal ? String(customerInput.mandal).trim() : null,
+          village: customerInput.village ? String(customerInput.village).trim() : null,
+          pinCode: String(customerInput.pinCode ?? '').trim(),
+        },
+        create: {
+          shopId,
+          fullName,
+          mobile,
+          address: String(customerInput.address ?? '').trim(),
+          state: String(customerInput.state ?? '').trim(),
+          district: String(customerInput.district ?? '').trim(),
+          mandal: customerInput.mandal ? String(customerInput.mandal).trim() : null,
+          village: customerInput.village ? String(customerInput.village).trim() : null,
+          pinCode: String(customerInput.pinCode ?? '').trim(),
+        },
+      });
+
+      // 2. Verify products and stock
+      const productIds = itemsInput.map((i: { productId: string }) => String(i.productId));
+      const products = await tx.product.findMany({
+        where: { id: { in: productIds }, shopId },
+        include: { inventory: true },
+      });
+      const productMap = new Map(products.map((p) => [p.id, p]));
+
+      const billInputs = itemsInput.map((item: { productId: string; quantity: number; unitPrice?: number; gstPercentage?: number }) => {
+        const prod = productMap.get(String(item.productId));
+        if (!prod) throw new Error('PRODUCT_NOT_FOUND');
+
+        const qty = Math.max(1, Math.floor(Number(item.quantity)));
+        const available = prod.inventory?.quantity ?? 0;
+        if (qty > available) {
+          throw new Error(`INSUFFICIENT_STOCK:${prod.name} (Available: ${available}, Requested: ${qty})`);
+        }
+
+        return {
+          product: prod,
+          quantity: qty,
+          unitPrice: item.unitPrice !== undefined ? Number(item.unitPrice) : prod.sellingPrice,
+          gstPercentage: item.gstPercentage !== undefined ? Number(item.gstPercentage) : prod.gstPercentage,
+        };
+      });
+
+      // 3. Calculate GST & totals
+      const summary = calculateBill(
+        billInputs.map((b: { quantity: number; unitPrice: number; gstPercentage: number }) => ({
+          quantity: b.quantity,
+          unitPrice: b.unitPrice,
+          gstPercentage: b.gstPercentage,
+        })),
+        { discount, isInterState, taxInclusive }
+      );
+
+      // 4. Atomically increment receipt number for this shop
+      const settings = await tx.shopSettings.upsert({
+        where: { shopId },
+        update: { nextReceiptNumber: { increment: 1 } },
+        create: { shopId, nextReceiptNumber: 2 },
+      });
+      const receiptNumber = settings.nextReceiptNumber - 1;
+      const prefix = settings.receiptPrefix || '';
+      const formattedNumber = `${prefix}${String(receiptNumber).padStart(4, '0')}`;
+
+      // 5. Create Receipt + ReceiptItems
+      const createdReceipt = await tx.receipt.create({
+        data: {
+          shopId,
+          customerId: customer.id,
+          receiptNumber,
+          formattedNumber,
+          idempotencyKey,
+          subtotal: summary.subtotal,
+          discount: summary.discount,
+          cgstAmount: summary.cgstAmount,
+          sgstAmount: summary.sgstAmount,
+          igstAmount: summary.igstAmount,
+          totalTax: summary.totalTax,
+          grandTotal: summary.grandTotal,
+          isInterState,
+          taxInclusive,
+          notes,
+          items: {
+            create: billInputs.map((b: { product: { id: string; name: string; brand: string }; quantity: number; unitPrice: number; gstPercentage: number }, idx: number) => ({
+              productId: b.product.id,
+              productName: b.product.name,
+              productBrand: b.product.brand,
+              quantity: summary.items[idx].quantity,
+              unitPrice: summary.items[idx].unitPrice,
+              gstPercentage: summary.items[idx].gstPercentage,
+              taxAmount: summary.items[idx].taxAmount,
+              totalAmount: summary.items[idx].totalAmount,
+            })),
+          },
+        },
+        include: {
+          shop: { include: { signature: true, settings: true } },
+          customer: true,
+          items: true,
+        },
+      });
+
+      // 6. Reduce Inventory & log StockMovement
+      for (const b of billInputs) {
+        const prevQty = b.product.inventory?.quantity ?? 0;
+        const newQty = prevQty - b.quantity;
+
+        await tx.inventory.update({
+          where: { productId: b.product.id },
+          data: { quantity: newQty },
+        });
+
+        await tx.stockMovement.create({
+          data: {
+            shopId,
+            productId: b.product.id,
+            type: 'OUT',
+            quantityChange: -b.quantity,
+            previousQty: prevQty,
+            newQty,
+            reason: `Sale - Receipt ${formattedNumber}`,
+            referenceId: createdReceipt.id,
+          },
+        });
+      }
+
+      return createdReceipt;
+    });
+
+    return NextResponse.json({ receipt }, { status: 201 });
+  } catch (err: unknown) {
+    if (err instanceof Error) {
+      if (err.message === 'CUSTOMER_REQUIRED') {
+        return NextResponse.json({ error: 'Customer name and mobile number are required.' }, { status: 400 });
+      }
+      if (err.message === 'PRODUCT_NOT_FOUND') {
+        return NextResponse.json({ error: 'One or more selected products were not found.' }, { status: 404 });
+      }
+      if (err.message.startsWith('INSUFFICIENT_STOCK:')) {
+        return NextResponse.json({ error: err.message.replace('INSUFFICIENT_STOCK:', 'Insufficient stock: ') }, { status: 400 });
+      }
+    }
+    console.error('Create receipt error:', err);
+    return NextResponse.json({ error: 'Failed to generate receipt.' }, { status: 500 });
+  }
+}

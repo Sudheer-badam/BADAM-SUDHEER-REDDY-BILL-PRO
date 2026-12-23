@@ -1,0 +1,186 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  phone        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  shops        Shop[]
+}
+
+model Shop {
+  id             String            @id @default(cuid())
+  ownerId        String
+  owner          User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name           String
+  ownerName      String
+  logoUrl        String?
+  address        String
+  state          String
+  district       String
+  mandal         String?
+  village        String?
+  pinCode        String
+  phone          String
+  altPhone       String?
+  email          String?
+  gstNumber      String?
+  regDetails     String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+  settings       ShopSettings?
+  signature      DigitalSignature?
+  customers      Customer[]
+  products       Product[]
+  inventories    Inventory[]
+  stockMovements StockMovement[]
+  receipts       Receipt[]
+
+  @@index([ownerId])
+}
+
+model ShopSettings {
+  id                  String   @id @default(cuid())
+  shopId              String   @unique
+  shop                Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  nextReceiptNumber   Int      @default(1)
+  receiptPrefix       String   @default("")
+  defaultGstRate      Float    @default(18)
+  taxInclusiveDefault Boolean  @default(false)
+  updatedAt           DateTime @updatedAt
+}
+
+model DigitalSignature {
+  id               String   @id @default(cuid())
+  shopId           String   @unique
+  shop             Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  signatureDataUrl String
+  updatedAt        DateTime @updatedAt
+}
+
+model Customer {
+  id        String    @id @default(cuid())
+  shopId    String
+  shop      Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  fullName  String
+  mobile    String
+  address   String
+  state     String
+  district  String
+  mandal    String?
+  village   String?
+  pinCode   String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  receipts  Receipt[]
+
+  @@unique([shopId, mobile])
+  @@index([shopId])
+}
+
+model Product {
+  id             String          @id @default(cuid())
+  shopId         String
+  shop           Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  brand          String
+  name           String
+  description    String?
+  category       String
+  sku            String
+  barcode        String?
+  purchasePrice  Float
+  sellingPrice   Float
+  gstPercentage  Float           @default(18)
+  imageUrl       String?
+  minStockAlert  Int             @default(5)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  inventory      Inventory?
+  stockMovements StockMovement[]
+  receiptItems   ReceiptItem[]
+
+  @@unique([shopId, sku])
+  @@index([shopId])
+}
+
+model Inventory {
+  id        String   @id @default(cuid())
+  shopId    String
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  productId String   @unique
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  quantity  Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@index([shopId])
+}
+
+model StockMovement {
+  id             String   @id @default(cuid())
+  shopId         String
+  shop           Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  productId      String
+  product        Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  type           String   // "IN", "OUT", "ADJUSTMENT"
+  quantityChange Int
+  previousQty    Int
+  newQty         Int
+  reason         String
+  referenceId    String?
+  createdAt      DateTime @default(now())
+
+  @@index([shopId, productId])
+}
+
+model Receipt {
+  id              String        @id @default(cuid())
+  shopId          String
+  shop            Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  customerId      String
+  customer        Customer      @relation(fields: [customerId], references: [id])
+  receiptNumber   Int
+  formattedNumber String
+  idempotencyKey  String        @unique
+  subtotal        Float
+  discount        Float         @default(0)
+  cgstAmount      Float         @default(0)
+  sgstAmount      Float         @default(0)
+  igstAmount      Float         @default(0)
+  totalTax        Float
+  grandTotal      Float
+  isInterState    Boolean       @default(false)
+  taxInclusive    Boolean       @default(false)
+  notes           String?
+  createdAt       DateTime      @default(now())
+  items           ReceiptItem[]
+
+  @@unique([shopId, receiptNumber])
+  @@index([shopId, createdAt])
+}
+
+model ReceiptItem {
+  id            String  @id @default(cuid())
+  receiptId     String
+  receipt       Receipt @relation(fields: [receiptId], references: [id], onDelete: Cascade)
+  productId     String
+  product       Product @relation(fields: [productId], references: [id])
+  productName   String
+  productBrand  String
+  quantity      Int
+  unitPrice     Float
+  gstPercentage Float
+  taxAmount     Float
+  totalAmount   Float
+
+  @@index([receiptId])
+}
