@@ -1,15 +1,19 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useParams } from 'next/navigation';
-import { CheckCircle2, Loader2, Printer, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, Loader2, Printer, ShieldCheck, Download } from 'lucide-react';
 import type { ReceiptData } from '@/components/A4Receipt';
 import { ReceiptStamp } from '@/components/ReceiptStamp';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 export default function VerifyReceiptPage() {
   const { receiptId } = useParams<{ receiptId: string }>();
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [downloading, setDownloading] = useState(false);
+  const cardRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     fetch(`/api/receipts/public/${receiptId}`)
@@ -17,6 +21,28 @@ export default function VerifyReceiptPage() {
       .then((d) => setReceipt(d?.receipt || null))
       .finally(() => setLoading(false));
   }, [receiptId]);
+
+  async function handleDownloadPdfProof() {
+    if (!cardRef.current || !receipt) return;
+    setDownloading(true);
+    try {
+      const canvas = await html2canvas(cardRef.current, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+      });
+      const imgData = canvas.toDataURL('image/png');
+      const pdfWidth = 210;
+      const pdfHeight = Math.round((canvas.height * pdfWidth) / canvas.width);
+      const pdf = new jsPDF('p', 'mm', [pdfWidth, Math.max(140, pdfHeight + 10)]);
+      pdf.addImage(imgData, 'PNG', 0, 5, pdfWidth, pdfHeight);
+      pdf.save(`Verified-Receipt-${receipt.formattedNumber}.pdf`);
+    } catch {
+      window.print();
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -53,17 +79,30 @@ export default function VerifyReceiptPage() {
               </div>
             </div>
           </div>
-          <button
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
-          >
-            <Printer className="w-4 h-4" />
-            Print / Save PDF
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              onClick={handleDownloadPdfProof}
+              disabled={downloading}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 disabled:opacity-50"
+            >
+              {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              Download PDF Proof
+            </button>
+            <button
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
+            >
+              <Printer className="w-4 h-4" />
+              Print
+            </button>
+          </div>
         </div>
 
         {/* Receipt Card */}
-        <div className="bg-white rounded-2xl border-2 border-slate-800 p-6 shadow-lg print:shadow-none space-y-5">
+        <div
+          ref={cardRef}
+          className="bg-white rounded-2xl border-2 border-slate-800 p-6 shadow-lg print:shadow-none space-y-5"
+        >
           {/* Shop Header */}
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
             <div className="flex items-start gap-3">
@@ -191,13 +230,15 @@ export default function VerifyReceiptPage() {
               </div>
             </div>
 
-            <div className="flex items-end gap-3">
-              <ReceiptStamp
-                shopName={receipt.shop.name}
-                paymentStatus={receipt.paymentStatus}
-                paymentMethod={receipt.paymentMethod}
-              />
-              <div className="w-64 text-xs space-y-1">
+            <div className="relative w-64 text-xs space-y-1">
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-35 z-0">
+                <ReceiptStamp
+                  shopName={receipt.shop.name}
+                  paymentStatus={receipt.paymentStatus}
+                  paymentMethod={receipt.paymentMethod}
+                />
+              </div>
+              <div className="relative z-10 space-y-1">
               <div className="flex justify-between">
                 <span className="text-slate-600">Subtotal:</span>
                 <span>₹{receipt.subtotal.toFixed(2)}</span>
@@ -243,6 +284,14 @@ export default function VerifyReceiptPage() {
               )}
               </div>
             </div>
+          </div>
+
+          <div className="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+            <span className="font-semibold text-emerald-700 flex items-center gap-1">
+              <ShieldCheck className="w-4 h-4" />
+              Verified Digital Receipt Proof
+            </span>
+            <span className="font-mono">Verification ID: {receipt.id}</span>
           </div>
 
           <div className="text-center text-[11px] text-slate-400 pt-2 border-t border-slate-100">

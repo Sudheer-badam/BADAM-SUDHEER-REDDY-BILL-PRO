@@ -215,14 +215,15 @@ function ReceiptHalf({
           </div>
         </div>
 
-        <div className="flex items-end gap-3">
-          <ReceiptStamp
-            shopName={receipt.shop.name}
-            paymentStatus={receipt.paymentStatus}
-            paymentMethod={receipt.paymentMethod}
-            className="mb-1 shrink-0"
-          />
-          <div className="w-56 text-[11px] space-y-0.5">
+        <div className="relative w-60 text-[11px] space-y-0.5">
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-35 z-0">
+            <ReceiptStamp
+              shopName={receipt.shop.name}
+              paymentStatus={receipt.paymentStatus}
+              paymentMethod={receipt.paymentMethod}
+            />
+          </div>
+          <div className="relative z-10 space-y-0.5">
           <div className="flex justify-between">
             <span className="text-slate-600">Subtotal:</span>
             <span>₹{receipt.subtotal.toFixed(2)}</span>

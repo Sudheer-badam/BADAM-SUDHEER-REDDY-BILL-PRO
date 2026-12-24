@@ -38,7 +38,7 @@ export function ReceiptStamp({
         </defs>
 
         {/* Outer double circle */}
-        <circle cx="60" cy="60" r="56" fill="rgba(255,255,255,0.82)" stroke={color} strokeWidth="2.5" />
+        <circle cx="60" cy="60" r="56" fill="none" stroke={color} strokeWidth="2.5" />
         <circle cx="60" cy="60" r="51" fill="none" stroke={color} strokeWidth="1" strokeDasharray="3 2" />
         <circle cx="60" cy="60" r="33" fill="none" stroke={color} strokeWidth="1" />
 
@@ -63,7 +63,7 @@ export function ReceiptStamp({
           width="100"
           height="30"
           rx="4"
-          fill="#ffffff"
+          fill="none"
           stroke={color}
           strokeWidth="1.8"
         />
