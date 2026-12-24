@@ -125,11 +125,21 @@ export default function ProductsPage() {
         if (data.name) setName(data.name);
         if (data.category) setCategory(data.category);
         if (data.description) setDescription(data.description);
+        if (typeof data.sellingPrice === 'number' && data.sellingPrice > 0) {
+          setSellingPrice(data.sellingPrice);
+        }
+        const priceNote =
+          typeof data.sellingPrice === 'number' && data.sellingPrice > 0
+            ? ` • Live Price: ₹${data.sellingPrice} (${data.priceSource || 'Online'})`
+            : ' • Price not listed online, please enter Selling Price';
         setLookupInfo({
           ok: true,
-          text: `Auto-filled from internet (${data.source}): ${data.brand || ''} ${data.name || ''}`,
+          text: `Auto-filled from internet (${data.source}): ${data.brand || ''} ${data.name || ''}${priceNote}`,
         });
       } else {
+        if (typeof data.sellingPrice === 'number' && data.sellingPrice > 0) {
+          setSellingPrice(data.sellingPrice);
+        }
         setLookupInfo({
           ok: false,
           text: data.message || `Barcode "${clean}" not found online. Please enter details manually.`,

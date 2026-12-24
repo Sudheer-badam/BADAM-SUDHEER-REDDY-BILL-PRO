@@ -30,6 +30,7 @@ interface DashboardData {
     id: string;
     name: string;
     ownerName: string;
+    logoUrl?: string | null;
     district: string;
     state: string;
     phone: string;
@@ -165,14 +166,27 @@ export default function DashboardPage() {
                     href={`/shops/${shop.id}`}
                     className="block p-4 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/30 transition-colors"
                   >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="font-semibold text-slate-900">{shop.name}</div>
-                        <div className="text-xs text-slate-500">
-                          {shop.district}, {shop.state} • {shop.phone}
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        {shop.logoUrl ? (
+                          <img
+                            src={shop.logoUrl}
+                            alt={shop.name}
+                            className="w-11 h-11 rounded-xl object-contain border border-slate-200 bg-slate-50 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-11 h-11 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center text-emerald-600 shrink-0">
+                            <Store className="w-5 h-5" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-900 truncate">{shop.name}</div>
+                          <div className="text-xs text-slate-500 truncate">
+                            {shop.district}, {shop.state} • {shop.phone}
+                          </div>
                         </div>
                       </div>
-                      <ArrowRight className="w-4 h-4 text-slate-400" />
+                      <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
                     </div>
                     <div className="mt-2 flex gap-4 text-xs text-slate-600">
                       <span>{shop._count.products} Products</span>
