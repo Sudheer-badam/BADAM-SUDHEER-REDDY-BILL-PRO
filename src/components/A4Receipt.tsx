@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
+import { ReceiptStamp } from '@/components/ReceiptStamp';
 
 export interface ReceiptData {
   id: string;
@@ -214,7 +215,14 @@ function ReceiptHalf({
           </div>
         </div>
 
-        <div className="w-56 text-[11px] space-y-0.5">
+        <div className="flex items-end gap-3">
+          <ReceiptStamp
+            shopName={receipt.shop.name}
+            paymentStatus={receipt.paymentStatus}
+            paymentMethod={receipt.paymentMethod}
+            className="mb-1 shrink-0"
+          />
+          <div className="w-56 text-[11px] space-y-0.5">
           <div className="flex justify-between">
             <span className="text-slate-600">Subtotal:</span>
             <span>₹{receipt.subtotal.toFixed(2)}</span>
@@ -261,6 +269,7 @@ function ReceiptHalf({
               Ref: {receipt.paymentReference}
             </div>
           )}
+          </div>
         </div>
       </div>
     </div>
@@ -273,7 +282,7 @@ export function A4Receipt({ receipt, containerRef }: { receipt: ReceiptData; con
   useEffect(() => {
     const qrPayload =
       receipt.id !== 'preview'
-        ? `https://badamsudheerreddy-billpro.vercel.app/receipts/${receipt.id}`
+        ? `https://badamsudheerreddy-billpro.vercel.app/verify/${receipt.id}`
         : `BILL PRO | Receipt: ${receipt.formattedNumber} | Total: INR ${receipt.grandTotal.toFixed(2)}`;
 
     QRCode.toDataURL(qrPayload, {
