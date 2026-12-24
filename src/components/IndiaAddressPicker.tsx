@@ -28,12 +28,27 @@ export function IndiaAddressPicker({
   const [lookingUp, setLookingUp] = useState(false);
   const [pinMsg, setPinMsg] = useState<string | null>(null);
   const [manualMode, setManualMode] = useState(false);
-  const [apiMandals, setApiMandals] = useState<string[]>([]);
-  const [apiVillages, setApiVillages] = useState<string[]>([]);
+  const [apiOffices, setApiOffices] = useState<
+    Array<{ name: string; block?: string; district: string; state: string }>
+  >([]);
 
-  const districts = getDistrictsByState(value.state);
-  const mandals = Array.from(new Set([...getMandalsByDistrict(value.state, value.district), ...apiMandals]));
-  const villages = Array.from(new Set([...getVillagesByMandal(value.state, value.district, value.mandal), ...apiVillages]));
+  const hasPinResults = apiOffices.length > 0;
+  const districts = hasPinResults
+    ? Array.from(new Set(apiOffices.map((o) => o.district).filter(Boolean)))
+    : getDistrictsByState(value.state);
+  const mandals = hasPinResults
+    ? Array.from(new Set(apiOffices.map((o) => o.block).filter(Boolean) as string[]))
+    : getMandalsByDistrict(value.state, value.district);
+  const villages = hasPinResults
+    ? Array.from(
+        new Set(
+          apiOffices
+            .filter((o) => !value.mandal || !o.block || o.block === value.mandal)
+            .map((o) => o.name)
+            .filter(Boolean)
+        )
+      )
+    : getVillagesByMandal(value.state, value.district, value.mandal);
 
   async function handlePinLookup() {
     if (!/^\d{6}$/.test(value.pinCode.trim())) {
@@ -46,23 +61,25 @@ export function IndiaAddressPicker({
       const res = await fetch(`/api/locations/pincode?pin=${value.pinCode.trim()}`);
       const data = await res.json();
       if (!res.ok) {
+        setApiOffices([]);
         setPinMsg(data.error || 'PIN lookup failed. You can enter address manually.');
       } else {
-        const offices: Array<{ name: string; block?: string }> = data.postOffices || [];
+        const offices: Array<{ name: string; block?: string; district: string; state: string }> =
+          data.postOffices || [];
         const uniqueBlocks = Array.from(new Set(offices.map((o) => o.block).filter(Boolean) as string[]));
         const uniqueVillages = Array.from(new Set(offices.map((o) => o.name).filter(Boolean)));
-        setApiMandals(uniqueBlocks);
-        setApiVillages(uniqueVillages);
+        setApiOffices(offices);
         onChange({
           ...value,
           state: data.state || value.state,
           district: data.district || value.district,
-          mandal: data.mandal || uniqueBlocks[0] || value.mandal,
-          village: data.village || uniqueVillages[0] || value.village,
+          mandal: data.mandal || uniqueBlocks[0] || '',
+          village: data.village || uniqueVillages[0] || '',
         });
         setPinMsg(`Found ${uniqueVillages.length} villages/post offices in ${data.district}, ${data.state}`);
       }
     } catch {
+      setApiOffices([]);
       setPinMsg('Network error during PIN lookup. Enter manually.');
     } finally {
       setLookingUp(false);
@@ -122,7 +139,10 @@ export function IndiaAddressPicker({
               type="text"
               maxLength={6}
               value={value.pinCode}
-              onChange={(e) => onChange({ ...value, pinCode: e.target.value.replace(/\D/g, '') })}
+              onChange={(e) => {
+                setApiOffices([]);
+                onChange({ ...value, pinCode: e.target.value.replace(/\D/g, '') });
+              }}
               placeholder="e.g. 515001"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
               required
@@ -156,9 +176,10 @@ export function IndiaAddressPicker({
           ) : (
             <select
               value={INDIAN_STATES.includes(value.state) ? value.state : ''}
-              onChange={(e) =>
-                onChange({ ...value, state: e.target.value, district: '', mandal: '', village: '' })
-              }
+              onChange={(e) => {
+                setApiOffices([]);
+                onChange({ ...value, state: e.target.value, district: '', mandal: '', village: '' });
+              }}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
               required
             >
@@ -189,7 +210,10 @@ export function IndiaAddressPicker({
           ) : (
             <select
               value={districts.includes(value.district) ? value.district : ''}
-              onChange={(e) => onChange({ ...value, district: e.target.value, mandal: '', village: '' })}
+              onChange={(e) => {
+                setApiOffices([]);
+                onChange({ ...value, district: e.target.value, mandal: '', village: '' });
+              }}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
               required
             >
