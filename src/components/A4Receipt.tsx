@@ -92,7 +92,10 @@ function ReceiptHalf({
             )}
             <div>
               <h2 className="text-base font-bold uppercase tracking-tight leading-tight">{receipt.shop.name}</h2>
-              <p className="text-[11px] text-slate-600">Prop: {receipt.shop.ownerName}</p>
+              <div className="inline-flex items-center gap-1.5 my-0.5 px-2.5 py-0.5 rounded-full bg-slate-900 text-white border border-slate-800 text-[10px] font-bold tracking-wide uppercase">
+                <span className="text-emerald-300">Prop:</span>
+                <span>{receipt.shop.ownerName}</span>
+              </div>
               <p className="text-[10px] text-slate-600">
                 {[receipt.shop.address, receipt.shop.village, receipt.shop.mandal, receipt.shop.district, receipt.shop.state]
                   .filter(Boolean)
@@ -120,8 +123,9 @@ function ReceiptHalf({
         {/* Customer Info */}
         <div className="mt-2 bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-[11px] space-y-1">
           <div className="flex items-center justify-between gap-4">
-            <div>
-              <span className="font-semibold">Customer:</span> {receipt.customer.fullName}
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-slate-900 text-[11px] font-bold tracking-wide uppercase">
+              <span className="text-emerald-700">Customer:</span>
+              <span>{receipt.customer.fullName}</span>
             </div>
             <div className="text-right shrink-0">
               <span className="font-semibold">Phone:</span> {receipt.customer.mobile}
