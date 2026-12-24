@@ -3,7 +3,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { AppShell } from '@/components/AppShell';
 import { BarcodeScannerModal } from '@/components/BarcodeScannerModal';
-import { Search, Plus, Loader2, Package, Pencil, Trash2, Camera, Keyboard } from 'lucide-react';
+import { Search, Plus, Loader2, Package, Pencil, Trash2, Camera, Keyboard, Globe } from 'lucide-react';
 
 interface Shop {
   id: string;
@@ -49,6 +49,8 @@ export default function ProductsPage() {
   const [error, setError] = useState('');
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scanTarget, setScanTarget] = useState<'form' | 'search'>('form');
+  const [lookingUpOnline, setLookingUpOnline] = useState(false);
+  const [lookupInfo, setLookupInfo] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     fetch('/api/shops')
@@ -106,7 +108,41 @@ export default function ProductsPage() {
     setSellingPrice(0);
     setGstPercentage(18);
     setMinStockAlert(5);
+    setLookupInfo(null);
     setShowForm(true);
+  }
+
+  async function lookupBarcodeOnline(code: string) {
+    const clean = code.trim();
+    if (!clean) return;
+    setLookingUpOnline(true);
+    setLookupInfo(null);
+    try {
+      const res = await fetch(`/api/products/lookup-barcode?code=${encodeURIComponent(clean)}`);
+      const data = await res.json();
+      if (data.found) {
+        if (data.brand) setBrand(data.brand);
+        if (data.name) setName(data.name);
+        if (data.category) setCategory(data.category);
+        if (data.description) setDescription(data.description);
+        setLookupInfo({
+          ok: true,
+          text: `Auto-filled from internet (${data.source}): ${data.brand || ''} ${data.name || ''}`,
+        });
+      } else {
+        setLookupInfo({
+          ok: false,
+          text: data.message || `Barcode "${clean}" not found online. Please enter details manually.`,
+        });
+      }
+    } catch {
+      setLookupInfo({
+        ok: false,
+        text: 'Online lookup failed. Please enter product details manually.',
+      });
+    } finally {
+      setLookingUpOnline(false);
+    }
   }
 
   function handleBarcodeScanned(code: string) {
@@ -119,7 +155,8 @@ export default function ProductsPage() {
       setSku(code);
     }
     setShowForm(true);
-    return { ok: true, message: `Barcode applied: ${code}` };
+    lookupBarcodeOnline(code);
+    return { ok: true, message: `Barcode scanned: ${code} (looking up online...)` };
   }
 
   async function handleSave(e: React.FormEvent) {
@@ -243,6 +280,23 @@ export default function ProductsPage() {
               </div>
             </div>
             {error && <div className="p-3 rounded-lg bg-rose-50 text-rose-700 text-sm">{error}</div>}
+            {lookingUpOnline && (
+              <div className="p-3 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 text-sm flex items-center gap-2">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Searching internet catalog for barcode details...
+              </div>
+            )}
+            {lookupInfo && !lookingUpOnline && (
+              <div
+                className={`p-3 rounded-lg text-sm border ${
+                  lookupInfo.ok
+                    ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                    : 'bg-amber-50 border-amber-200 text-amber-800'
+                }`}
+              >
+                {lookupInfo.text}
+              </div>
+            )}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">Brand *</label>
@@ -292,13 +346,13 @@ export default function ProductsPage() {
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">Barcode (Scan or Enter)</label>
-                <div className="flex gap-2">
+                <div className="flex gap-1.5">
                   <input
                     type="text"
                     value={barcode}
                     onChange={(e) => setBarcode(e.target.value)}
                     placeholder="Scan or type barcode"
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm min-w-0"
                   />
                   <button
                     type="button"
@@ -307,10 +361,20 @@ export default function ProductsPage() {
                       setScannerOpen(true);
                     }}
                     title="Scan Barcode with Camera"
-                    className="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flex items-center gap-1 shrink-0"
+                    className="px-2.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flex items-center gap-1 shrink-0"
                   >
                     <Camera className="w-4 h-4" />
                     Scan
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => lookupBarcodeOnline(barcode)}
+                    disabled={!barcode.trim() || lookingUpOnline}
+                    title="Auto-fill Product Details from Internet"
+                    className="px-2.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium flex items-center gap-1 shrink-0 disabled:opacity-50"
+                  >
+                    <Globe className="w-4 h-4" />
+                    Auto-Fill
                   </button>
                 </div>
               </div>

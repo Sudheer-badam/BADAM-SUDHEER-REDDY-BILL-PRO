@@ -1,0 +1,119 @@
+import { NextResponse } from 'next/server';
+import { getSessionUser } from '@/lib/auth';
+
+interface BarcodeLookupResult {
+  found: boolean;
+  source?: string;
+  barcode: string;
+  brand?: string;
+  name?: string;
+  category?: string;
+  description?: string;
+  imageUrl?: string;
+}
+
+async function fetchWithTimeout(url: string, timeoutMs = 4500) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'BadamSudheerReddyBillPro/1.0',
+        Accept: 'application/json',
+      },
+      cache: 'no-store',
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function tryOpenFacts(domain: string, sourceLabel: string, code: string): Promise<BarcodeLookupResult | null> {
+  try {
+    const res = await fetchWithTimeout(`https://${domain}/api/v2/product/${encodeURIComponent(code)}.json`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (data?.status === 1 && data.product) {
+      const p = data.product;
+      const name = String(p.product_name || p.product_name_en || p.generic_name || '').trim();
+      const brand = String(p.brands || '').split(',')[0].trim();
+      const rawCat = String(p.categories || '').split(',')[0].trim();
+      const category = rawCat ? rawCat.replace(/^[a-z]{2}:/, '') : 'General';
+      const qty = p.quantity ? ` (${String(p.quantity).trim()})` : '';
+
+      if (!name && !brand) return null;
+
+      return {
+        found: true,
+        source: sourceLabel,
+        barcode: code,
+        brand: brand || 'Generic',
+        name: `${name}${qty}`.trim(),
+        category,
+        description: p.generic_name || p.ingredients_text || '',
+        imageUrl: p.image_front_small_url || p.image_url || undefined,
+      };
+    }
+  } catch {
+    // ignore timeout/network error and try next provider
+  }
+  return null;
+}
+
+async function tryUpcItemDb(code: string): Promise<BarcodeLookupResult | null> {
+  try {
+    const res = await fetchWithTimeout(`https://api.upcitemdb.com/prod/trial/lookup?upc=${encodeURIComponent(code)}`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    const item = Array.isArray(data?.items) ? data.items[0] : null;
+    if (!item) return null;
+
+    const name = String(item.title || '').trim();
+    const brand = String(item.brand || '').trim();
+    const category = String(item.category || 'General').split('>').pop()?.trim() || 'General';
+    if (!name && !brand) return null;
+
+    return {
+      found: true,
+      source: 'UPCitemdb',
+      barcode: code,
+      brand: brand || 'Generic',
+      name,
+      category,
+      description: String(item.description || '').trim(),
+      imageUrl: Array.isArray(item.images) ? item.images[0] : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function GET(req: Request) {
+  const user = await getSessionUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const { searchParams } = new URL(req.url);
+  const code = (searchParams.get('code') ?? '').trim();
+
+  if (!code) {
+    return NextResponse.json({ error: 'Barcode code is required.' }, { status: 400 });
+  }
+
+  // Try Open Food Facts, Open Products Facts, Open Beauty Facts, and UPCitemdb in sequence
+  const result =
+    (await tryOpenFacts('world.openfoodfacts.org', 'Open Food Facts', code)) ||
+    (await tryUpcItemDb(code)) ||
+    (await tryOpenFacts('world.openproductsfacts.org', 'Open Products Facts', code)) ||
+    (await tryOpenFacts('world.openbeautyfacts.org', 'Open Beauty Facts', code));
+
+  if (result) {
+    return NextResponse.json(result);
+  }
+
+  return NextResponse.json({
+    found: false,
+    barcode: code,
+    message: 'Product not found in online barcode databases. Please enter details manually.',
+  });
+}
