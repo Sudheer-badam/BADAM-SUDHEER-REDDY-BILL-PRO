@@ -70,7 +70,7 @@ export function AppShell({
       <aside
         className={`${
           mobileOpen ? 'block' : 'hidden'
-        } md:flex md:flex-col md:w-72 md:sticky md:top-0 md:h-screen overflow-y-auto md:rounded-r-3xl shadow-xl bg-gradient-to-b from-slate-950 via-indigo-950 to-blue-950 text-slate-100 shrink-0 print:hidden`}
+        } md:flex md:flex-col md:w-72 md:sticky md:top-0 md:h-screen overflow-y-auto md:rounded-r-3xl border-r-2 border-indigo-400/25 shadow-xl bg-gradient-to-b from-slate-950 via-indigo-950 to-blue-950 text-slate-100 shrink-0 print:hidden`}
       >
         <div className="hidden md:flex items-center gap-3.5 px-5 py-6 border-b border-white/10 bg-white/[0.03]">
           <img
@@ -127,12 +127,12 @@ export function AppShell({
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col justify-between">
-        <main className="flex-1 p-4 md:p-8 print:p-0 print:bg-white">
+      <div className="flex-1 min-w-0 flex flex-col justify-between p-2 sm:p-4 md:p-6 print:p-0">
+        <main className="flex-1 p-4 md:p-7 rounded-2xl border border-slate-300/80 bg-white/50 shadow-sm print:p-0 print:border-0 print:shadow-none print:bg-white">
           {children}
         </main>
-        <footer className="px-4 md:px-8 py-4 border-t border-slate-200/80 text-center text-xs text-slate-500 print:hidden">
-          &copy; 2027 <span className="font-semibold text-slate-700">Badam Sudheer Reddy Bill Pro</span>. All rights reserved.
+        <footer className="mt-3 px-4 md:px-6 py-3 rounded-xl border border-slate-300/80 bg-white/80 text-center text-xs text-slate-600 print:hidden">
+          &copy; 2027 <span className="font-semibold text-slate-800">Badam Sudheer Reddy Bill Pro</span>. All rights reserved.
         </footer>
       </div>
     </div>

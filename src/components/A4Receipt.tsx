@@ -53,7 +53,7 @@ export interface ReceiptData {
 
 function ReceiptHalf({ receipt, copyLabel, id }: { receipt: ReceiptData; copyLabel: 'CUSTOMER COPY' | 'SHOP OWNER COPY'; id?: string }) {
   return (
-    <div id={id} className="relative h-[140mm] px-6 py-2.5 flex flex-col justify-between text-slate-900 bg-white border border-slate-300 rounded box-border overflow-hidden break-inside-avoid">
+    <div id={id} className="relative h-[140mm] px-6 py-2.5 flex flex-col justify-between text-slate-900 bg-white border-2 border-slate-800 outline outline-1 outline-slate-400 -outline-offset-4 rounded box-border overflow-hidden break-inside-avoid">
       {/* Subtle Company Watermark + Brand Logo */}
       <div className="pointer-events-none select-none absolute inset-0 flex flex-col items-center justify-center opacity-[0.22] -rotate-12 z-0">
         {receipt.shop.logoUrl && (
@@ -122,27 +122,27 @@ function ReceiptHalf({ receipt, copyLabel, id }: { receipt: ReceiptData; copyLab
         </div>
 
         {/* Items Table */}
-        <table className="w-full mt-2 text-[11px] border-collapse">
+        <table className="w-full mt-2 text-[11px] border-collapse border border-slate-300">
           <thead>
             <tr className="border-y border-slate-400 bg-slate-100 text-left">
-              <th className="py-1 px-1.5">#</th>
-              <th className="py-1 px-1.5">Product Description</th>
-              <th className="py-1 px-1.5 text-right">Qty</th>
-              <th className="py-1 px-1.5 text-right">Rate</th>
-              <th className="py-1 px-1.5 text-right">GST</th>
+              <th className="py-1 px-1.5 border-r border-slate-300">#</th>
+              <th className="py-1 px-1.5 border-r border-slate-300">Product Description</th>
+              <th className="py-1 px-1.5 text-right border-r border-slate-300">Qty</th>
+              <th className="py-1 px-1.5 text-right border-r border-slate-300">Rate</th>
+              <th className="py-1 px-1.5 text-right border-r border-slate-300">GST</th>
               <th className="py-1 px-1.5 text-right">Total</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-200">
             {receipt.items.map((item, idx) => (
               <tr key={item.id || idx}>
-                <td className="py-1 px-1.5">{idx + 1}</td>
-                <td className="py-1 px-1.5 font-medium">
+                <td className="py-1 px-1.5 border-r border-slate-200">{idx + 1}</td>
+                <td className="py-1 px-1.5 font-medium border-r border-slate-200">
                   {item.productBrand} {item.productName}
                 </td>
-                <td className="py-1 px-1.5 text-right">{item.quantity}</td>
-                <td className="py-1 px-1.5 text-right">₹{item.unitPrice.toFixed(2)}</td>
-                <td className="py-1 px-1.5 text-right">
+                <td className="py-1 px-1.5 text-right border-r border-slate-200">{item.quantity}</td>
+                <td className="py-1 px-1.5 text-right border-r border-slate-200">₹{item.unitPrice.toFixed(2)}</td>
+                <td className="py-1 px-1.5 text-right border-r border-slate-200">
                   {item.gstPercentage}% (₹{item.taxAmount.toFixed(2)})
                 </td>
                 <td className="py-1 px-1.5 text-right font-semibold">₹{item.totalAmount.toFixed(2)}</td>
