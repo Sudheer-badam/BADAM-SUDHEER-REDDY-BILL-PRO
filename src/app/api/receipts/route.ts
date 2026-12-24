@@ -70,6 +70,10 @@ export async function POST(req: Request) {
     const discount = Math.max(0, Number(body.discount ?? 0));
     const isInterState = Boolean(body.isInterState);
     const taxInclusive = Boolean(body.taxInclusive);
+    const paymentMethod = String(body.paymentMethod ?? 'CASH').toUpperCase();
+    const rawPaymentStatus = String(body.paymentStatus ?? 'PAID').toUpperCase();
+    const requestedPaid = body.paidAmount !== undefined ? Number(body.paidAmount) : undefined;
+    const paymentReference = body.paymentReference ? String(body.paymentReference).trim() : null;
     const notes = body.notes ? String(body.notes).trim() : null;
     const customerInput = body.customer;
     const itemsInput = Array.isArray(body.items) ? body.items : [];
@@ -178,7 +182,22 @@ export async function POST(req: Request) {
       const prefix = settings.receiptPrefix || '';
       const formattedNumber = `${prefix}${String(receiptNumber).padStart(4, '0')}`;
 
-      // 5. Create Receipt + ReceiptItems
+      // 5. Compute payment breakdown
+      let paidAmount = summary.grandTotal;
+      let paymentStatus = rawPaymentStatus;
+      if (paymentStatus === 'PENDING' || paymentMethod === 'CREDIT') {
+        paidAmount = 0;
+        paymentStatus = 'PENDING';
+      } else if (paymentStatus === 'PARTIAL' && requestedPaid !== undefined && !Number.isNaN(requestedPaid)) {
+        paidAmount = Math.max(0, Math.min(summary.grandTotal, Math.round(requestedPaid * 100) / 100));
+        paymentStatus = paidAmount >= summary.grandTotal ? 'PAID' : paidAmount <= 0 ? 'PENDING' : 'PARTIAL';
+      } else {
+        paidAmount = summary.grandTotal;
+        paymentStatus = 'PAID';
+      }
+      const dueAmount = Math.max(0, Math.round((summary.grandTotal - paidAmount) * 100) / 100);
+
+      // 6. Create Receipt + ReceiptItems
       const createdReceipt = await tx.receipt.create({
         data: {
           shopId,
@@ -195,6 +214,11 @@ export async function POST(req: Request) {
           grandTotal: summary.grandTotal,
           isInterState,
           taxInclusive,
+          paymentMethod,
+          paymentStatus,
+          paidAmount,
+          dueAmount,
+          paymentReference,
           notes,
           items: {
             create: billInputs.map((b: { product: { id: string; name: string; brand: string }; quantity: number; unitPrice: number; gstPercentage: number }, idx: number) => ({

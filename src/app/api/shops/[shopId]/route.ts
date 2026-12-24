@@ -67,7 +67,8 @@ export async function PATCH(
     if (
       body.receiptPrefix !== undefined ||
       body.defaultGstRate !== undefined ||
-      body.taxInclusiveDefault !== undefined
+      body.taxInclusiveDefault !== undefined ||
+      body.upiId !== undefined
     ) {
       await prisma.shopSettings.upsert({
         where: { shopId },
@@ -77,12 +78,14 @@ export async function PATCH(
           ...(body.taxInclusiveDefault !== undefined
             ? { taxInclusiveDefault: Boolean(body.taxInclusiveDefault) }
             : {}),
+          ...(body.upiId !== undefined ? { upiId: body.upiId ? String(body.upiId).trim() : null } : {}),
         },
         create: {
           shopId,
           receiptPrefix: body.receiptPrefix ? String(body.receiptPrefix).trim() : '',
           defaultGstRate: body.defaultGstRate !== undefined ? Number(body.defaultGstRate) : 18,
           taxInclusiveDefault: Boolean(body.taxInclusiveDefault),
+          upiId: body.upiId ? String(body.upiId).trim() : null,
         },
       });
     }

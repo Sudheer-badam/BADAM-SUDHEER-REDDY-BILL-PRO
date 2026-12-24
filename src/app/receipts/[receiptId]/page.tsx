@@ -5,7 +5,7 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
 import { A4Receipt, ReceiptData } from '@/components/A4Receipt';
-import { ArrowLeft, Printer, Download, Loader2, MessageCircle } from 'lucide-react';
+import { ArrowLeft, Printer, Download, Loader2, CheckCircle2 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
@@ -13,6 +13,7 @@ export default function ReceiptDetailPage() {
   const { receiptId } = useParams<{ receiptId: string }>();
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [updatingPay, setUpdatingPay] = useState(false);
   const receiptRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -22,65 +23,22 @@ export default function ReceiptDetailPage() {
       .finally(() => setLoading(false));
   }, [receiptId]);
 
-  async function handleWhatsAppCustomer() {
+  async function handleMarkPaid() {
     if (!receipt) return;
-    const customerHalf = document.getElementById('customer-copy-half');
-    if (customerHalf) {
-      try {
-        const canvas = await html2canvas(customerHalf, {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: '#ffffff',
-        });
-        const imgData = canvas.toDataURL('image/png');
-        const pdf = new jsPDF('p', 'mm', [210, 145]);
-        pdf.addImage(imgData, 'PNG', 0, 0, 210, 145);
-        const pdfBlob = pdf.output('blob');
-        const fileName = `Customer-Copy-${receipt.formattedNumber}.pdf`;
-        const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
-        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-          await navigator.share({
-            files: [pdfFile],
-            title: `Receipt ${receipt.formattedNumber}`,
-            text: `*${receipt.shop.name}* - Customer Copy (Receipt No: ${receipt.formattedNumber})`,
-          });
-          return;
-        }
-        pdf.save(fileName);
-      } catch {
-        // continue to WhatsApp even if canvas fails
+    setUpdatingPay(true);
+    try {
+      const res = await fetch(`/api/receipts/${receiptId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paidAmount: receipt.grandTotal }),
+      });
+      const data = await res.json();
+      if (res.ok && data.receipt) {
+        setReceipt(data.receipt);
       }
+    } finally {
+      setUpdatingPay(false);
     }
-    const phone = receipt.customer.mobile.replace(/\D/g, '');
-    const waPhone = phone.length === 10 ? `91${phone}` : phone;
-    const itemsText = receipt.items
-      .map((i, idx) => `${idx + 1}. ${i.productBrand} ${i.productName} x${i.quantity} = ₹${i.totalAmount.toFixed(2)}`)
-      .join('\n');
-    const msg = [
-      `*${receipt.shop.name.toUpperCase()}*`,
-      `_CUSTOMER COPY_`,
-      `━━━━━━━━━━━━━━━━━━━━`,
-      `Address: ${receipt.shop.address}, ${receipt.shop.district}, ${receipt.shop.state} - ${receipt.shop.pinCode}`,
-      `Ph: ${receipt.shop.phone}${receipt.shop.gstNumber ? ` | GSTIN: ${receipt.shop.gstNumber}` : ''}`,
-      `━━━━━━━━━━━━━━━━━━━━`,
-      `*Receipt No:* ${receipt.formattedNumber}`,
-      `*Date:* ${new Date(receipt.createdAt).toLocaleString('en-IN')}`,
-      `*Customer:* ${receipt.customer.fullName} (${receipt.customer.mobile})`,
-      `━━━━━━━━━━━━━━━━━━━━`,
-      `*ITEMS PURCHASED:*`,
-      itemsText,
-      `━━━━━━━━━━━━━━━━━━━━`,
-      `Subtotal: ₹${receipt.subtotal.toFixed(2)}`,
-      receipt.isInterState
-        ? `IGST: ₹${receipt.igstAmount.toFixed(2)}`
-        : `CGST: ₹${receipt.cgstAmount.toFixed(2)} | SGST: ₹${receipt.sgstAmount.toFixed(2)}`,
-      ...(receipt.discount > 0 ? [`Discount: -₹${receipt.discount.toFixed(2)}`] : []),
-      `*GRAND TOTAL: ₹${receipt.grandTotal.toFixed(2)}*`,
-      `━━━━━━━━━━━━━━━━━━━━`,
-      `Thank you for shopping with us!`,
-      `_Powered by BADAM SUDHEER REDDY BILL PRO_`,
-    ].join('\n');
-    window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
   }
 
   async function handleDownloadPdf() {
@@ -117,7 +75,17 @@ export default function ReceiptDetailPage() {
           </div>
 
           {receipt && (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
+              {(receipt.dueAmount ?? 0) > 0 && (
+                <button
+                  onClick={handleMarkPaid}
+                  disabled={updatingPay}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-600 text-white rounded-xl text-sm font-medium hover:bg-amber-700 disabled:opacity-50"
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  Mark Full Paid (Due: ₹{receipt.dueAmount!.toFixed(2)})
+                </button>
+              )}
               <button
                 onClick={() => window.print()}
                 className="inline-flex items-center gap-1.5 px-4 py-2 bg-slate-900 text-white rounded-xl text-sm font-medium hover:bg-slate-800"

@@ -65,6 +65,7 @@ export async function POST(req: Request) {
             receiptPrefix: body.receiptPrefix ? String(body.receiptPrefix).trim() : '',
             defaultGstRate: typeof body.defaultGstRate === 'number' ? body.defaultGstRate : 18,
             taxInclusiveDefault: Boolean(body.taxInclusiveDefault),
+            upiId: body.upiId ? String(body.upiId).trim() : null,
           },
         },
         ...(body.signatureDataUrl

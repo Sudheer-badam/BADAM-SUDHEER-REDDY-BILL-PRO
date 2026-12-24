@@ -28,6 +28,7 @@ export default function ManageShopPage() {
   const [receiptPrefix, setReceiptPrefix] = useState('');
   const [defaultGstRate, setDefaultGstRate] = useState(18);
   const [taxInclusiveDefault, setTaxInclusiveDefault] = useState(false);
+  const [upiId, setUpiId] = useState('');
   const [address, setAddress] = useState<AddressValue>({
     address: '',
     state: '',
@@ -58,6 +59,7 @@ export default function ManageShopPage() {
           setReceiptPrefix(s.settings?.receiptPrefix || '');
           setDefaultGstRate(s.settings?.defaultGstRate ?? 18);
           setTaxInclusiveDefault(Boolean(s.settings?.taxInclusiveDefault));
+          setUpiId(s.settings?.upiId || '');
           setAddress({
             address: s.address || '',
             state: s.state || '',
@@ -103,6 +105,7 @@ export default function ManageShopPage() {
           receiptPrefix,
           defaultGstRate,
           taxInclusiveDefault,
+          upiId,
           ...address,
         }),
       });
@@ -280,6 +283,16 @@ export default function ManageShopPage() {
                 step={0.5}
                 value={defaultGstRate}
                 onChange={(e) => setDefaultGstRate(Number(e.target.value))}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">Shop UPI ID (for QR Payments)</label>
+              <input
+                type="text"
+                value={upiId}
+                onChange={(e) => setUpiId(e.target.value)}
+                placeholder="e.g. 9848012345@ybl"
                 className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
               />
             </div>

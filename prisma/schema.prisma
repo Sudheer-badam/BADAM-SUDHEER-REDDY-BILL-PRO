@@ -57,6 +57,7 @@ model ShopSettings {
   receiptPrefix       String   @default("")
   defaultGstRate      Float    @default(18)
   taxInclusiveDefault Boolean  @default(false)
+  upiId               String?
   updatedAt           DateTime @updatedAt
 }
 
@@ -158,9 +159,14 @@ model Receipt {
   igstAmount      Float         @default(0)
   totalTax        Float
   grandTotal      Float
-  isInterState    Boolean       @default(false)
-  taxInclusive    Boolean       @default(false)
-  notes           String?
+  isInterState     Boolean       @default(false)
+  taxInclusive     Boolean       @default(false)
+  paymentMethod    String        @default("CASH")
+  paymentStatus    String        @default("PAID")
+  paidAmount       Float         @default(0)
+  dueAmount        Float         @default(0)
+  paymentReference String?
+  notes            String?
   createdAt       DateTime      @default(now())
   items           ReceiptItem[]
 

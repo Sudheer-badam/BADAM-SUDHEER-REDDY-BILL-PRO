@@ -9,6 +9,9 @@ interface ReceiptRow {
   id: string;
   formattedNumber: string;
   grandTotal: number;
+  paymentMethod?: string;
+  paymentStatus?: string;
+  dueAmount?: number;
   createdAt: string;
   shop: { id: string; name: string };
   customer: { fullName: string; mobile: string };
@@ -75,6 +78,7 @@ export default function ReceiptHistoryPage() {
                     <th className="px-4 py-3">Customer</th>
                     <th className="px-4 py-3">Mobile</th>
                     <th className="px-4 py-3">Date</th>
+                    <th className="px-4 py-3">Payment</th>
                     <th className="px-4 py-3">Total</th>
                     <th className="px-4 py-3 text-right">Action</th>
                   </tr>
@@ -88,6 +92,24 @@ export default function ReceiptHistoryPage() {
                       <td className="px-4 py-3 text-slate-600">{r.customer.mobile}</td>
                       <td className="px-4 py-3 text-slate-500 text-xs">
                         {new Date(r.createdAt).toLocaleString('en-IN')}
+                      </td>
+                      <td className="px-4 py-3 text-xs">
+                        <span
+                          className={`inline-flex px-2 py-0.5 rounded-full font-semibold ${
+                            r.paymentStatus === 'PENDING'
+                              ? 'bg-rose-100 text-rose-700'
+                              : r.paymentStatus === 'PARTIAL'
+                              ? 'bg-amber-100 text-amber-700'
+                              : 'bg-emerald-100 text-emerald-700'
+                          }`}
+                        >
+                          {r.paymentMethod || 'CASH'} • {r.paymentStatus || 'PAID'}
+                        </span>
+                        {(r.dueAmount ?? 0) > 0 && (
+                          <div className="text-[11px] text-rose-600 mt-0.5">
+                            Due: ₹{r.dueAmount!.toFixed(2)}
+                          </div>
+                        )}
                       </td>
                       <td className="px-4 py-3 font-semibold text-emerald-700">₹{r.grandTotal.toFixed(2)}</td>
                       <td className="px-4 py-3 text-right">

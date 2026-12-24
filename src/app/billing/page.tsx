@@ -6,7 +6,8 @@ import { IndiaAddressPicker, AddressValue } from '@/components/IndiaAddressPicke
 import { A4Receipt, ReceiptData } from '@/components/A4Receipt';
 import { BarcodeScannerModal } from '@/components/BarcodeScannerModal';
 import { calculateBill } from '@/lib/gst';
-import { Search, Plus, Trash2, Printer, Download, Eye, CheckCircle2, Loader2, Camera, Keyboard } from 'lucide-react';
+import { Search, Plus, Trash2, Printer, Download, Eye, CheckCircle2, Loader2, Camera, Keyboard, CreditCard, QrCode } from 'lucide-react';
+import QRCode from 'qrcode';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
@@ -24,7 +25,7 @@ interface Shop {
   phone: string;
   gstNumber?: string | null;
   signature?: { signatureDataUrl: string } | null;
-  settings?: { defaultGstRate: number; taxInclusiveDefault: boolean } | null;
+  settings?: { defaultGstRate: number; taxInclusiveDefault: boolean; upiId?: string | null } | null;
 }
 
 interface Product {
@@ -82,6 +83,11 @@ export default function BillingPage() {
   const [discount, setDiscount] = useState(0);
   const [isInterState, setIsInterState] = useState(false);
   const [taxInclusive, setTaxInclusive] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<string>('CASH');
+  const [paymentStatus, setPaymentStatus] = useState<'PAID' | 'PARTIAL' | 'PENDING'>('PAID');
+  const [paidAmountInput, setPaidAmountInput] = useState<number>(0);
+  const [paymentReference, setPaymentReference] = useState('');
+  const [upiQrUrl, setUpiQrUrl] = useState('');
 
   // UI state
   const [idempotencyKey, setIdempotencyKey] = useState('');
@@ -177,6 +183,22 @@ export default function BillingPage() {
     { discount, isInterState, taxInclusive }
   );
 
+  const isUpiMethod = ['UPI', 'PHONEPE', 'GOOGLE_PAY', 'BHIM', 'PAYTM'].includes(paymentMethod);
+
+  useEffect(() => {
+    const upiId = activeShop?.settings?.upiId?.trim();
+    if (isUpiMethod && upiId && summary.grandTotal > 0) {
+      const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(
+        activeShop?.name || 'Shop'
+      )}&am=${summary.grandTotal.toFixed(2)}&cu=INR&tn=${encodeURIComponent('Bill Payment')}`;
+      QRCode.toDataURL(upiUri, { width: 180, margin: 1 })
+        .then((u) => setUpiQrUrl(u))
+        .catch(() => setUpiQrUrl(''));
+    } else {
+      setUpiQrUrl('');
+    }
+  }, [isUpiMethod, activeShop, summary.grandTotal]);
+
   async function handleConfirmAndSave() {
     if (!shopId || !custName.trim() || !custMobile.trim() || cart.length === 0) {
       setError('Please select a shop, enter customer name & mobile, and add at least one product.');
@@ -194,6 +216,15 @@ export default function BillingPage() {
           discount,
           isInterState,
           taxInclusive,
+          paymentMethod,
+          paymentStatus: paymentMethod === 'CREDIT' ? 'PENDING' : paymentStatus,
+          paidAmount:
+            paymentMethod === 'CREDIT' || paymentStatus === 'PENDING'
+              ? 0
+              : paymentStatus === 'PARTIAL'
+              ? paidAmountInput
+              : summary.grandTotal,
+          paymentReference,
           customer: {
             fullName: custName,
             mobile: custMobile,
@@ -549,6 +580,103 @@ export default function BillingPage() {
                 </div>
               </div>
 
+              {/* Payment Collection */}
+              <div className="pt-3 border-t space-y-3 text-xs">
+                <div className="font-semibold text-slate-800 flex items-center gap-1.5 text-sm">
+                  <CreditCard className="w-4 h-4 text-emerald-600" />
+                  Payment Collection
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Payment Mode</label>
+                    <select
+                      value={paymentMethod}
+                      onChange={(e) => {
+                        const mode = e.target.value;
+                        setPaymentMethod(mode);
+                        if (mode === 'CREDIT') setPaymentStatus('PENDING');
+                        else if (paymentStatus === 'PENDING') setPaymentStatus('PAID');
+                      }}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium"
+                    >
+                      <option value="CASH">Cash</option>
+                      <option value="PHONEPE">PhonePe</option>
+                      <option value="GOOGLE_PAY">Google Pay</option>
+                      <option value="BHIM">BHIM UPI</option>
+                      <option value="PAYTM">Paytm</option>
+                      <option value="UPI">UPI / Other QR</option>
+                      <option value="CARD">Debit / Credit Card</option>
+                      <option value="BANK_TRANSFER">Bank Transfer / NEFT</option>
+                      <option value="CREDIT">Credit (Due)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1">Status</label>
+                    <select
+                      value={paymentMethod === 'CREDIT' ? 'PENDING' : paymentStatus}
+                      disabled={paymentMethod === 'CREDIT'}
+                      onChange={(e) => {
+                        const st = e.target.value as 'PAID' | 'PARTIAL' | 'PENDING';
+                        setPaymentStatus(st);
+                        if (st === 'PARTIAL') setPaidAmountInput(Math.round(summary.grandTotal / 2));
+                      }}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs font-medium disabled:opacity-60"
+                    >
+                      <option value="PAID">Paid in Full</option>
+                      <option value="PARTIAL">Partial Paid</option>
+                      <option value="PENDING">Pending / Due</option>
+                    </select>
+                  </div>
+                </div>
+
+                {paymentStatus === 'PARTIAL' && paymentMethod !== 'CREDIT' && (
+                  <div className="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-lg p-2">
+                    <span>Paid Now (₹):</span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={summary.grandTotal}
+                      value={paidAmountInput}
+                      onChange={(e) => setPaidAmountInput(Number(e.target.value))}
+                      className="w-24 rounded border border-slate-300 bg-white px-2 py-1 text-right font-semibold"
+                    />
+                  </div>
+                )}
+
+                {isUpiMethod && (
+                  <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 text-center space-y-1.5">
+                    {upiQrUrl ? (
+                      <>
+                        <div className="font-semibold text-indigo-900 flex items-center justify-center gap-1">
+                          <QrCode className="w-3.5 h-3.5" />
+                          Scan &amp; Pay ₹{summary.grandTotal.toFixed(2)}
+                        </div>
+                        <img
+                          src={upiQrUrl}
+                          alt="UPI Payment QR"
+                          className="w-36 h-36 mx-auto rounded-lg border border-indigo-200 bg-white p-1"
+                        />
+                        <div className="text-[11px] text-indigo-700 font-mono">
+                          UPI ID: {activeShop?.settings?.upiId}
+                        </div>
+                      </>
+                    ) : (
+                      <div className="text-[11px] text-amber-800">
+                        Add your Shop UPI ID in <strong>My Shops → Manage Shop</strong> to show a live UPI Payment QR here.
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <input
+                  type="text"
+                  value={paymentReference}
+                  onChange={(e) => setPaymentReference(e.target.value)}
+                  placeholder="Payment Ref / UPI UTR / Note (Optional)"
+                  className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                />
+              </div>
+
               {/* Branding & Signature Preview */}
               {activeShop && (
                 <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
@@ -606,6 +734,21 @@ export default function BillingPage() {
                 grandTotal: summary.grandTotal,
                 isInterState,
                 taxInclusive,
+                paymentMethod,
+                paymentStatus: paymentMethod === 'CREDIT' ? 'PENDING' : paymentStatus,
+                paidAmount:
+                  paymentMethod === 'CREDIT' || paymentStatus === 'PENDING'
+                    ? 0
+                    : paymentStatus === 'PARTIAL'
+                    ? paidAmountInput
+                    : summary.grandTotal,
+                dueAmount:
+                  paymentMethod === 'CREDIT' || paymentStatus === 'PENDING'
+                    ? summary.grandTotal
+                    : paymentStatus === 'PARTIAL'
+                    ? Math.max(0, summary.grandTotal - paidAmountInput)
+                    : 0,
+                paymentReference: paymentReference || null,
                 shop: activeShop,
                 customer: {
                   fullName: custName || 'Walk-in Customer',

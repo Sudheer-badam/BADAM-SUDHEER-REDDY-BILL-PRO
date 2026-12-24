@@ -16,6 +16,11 @@ export interface ReceiptData {
   grandTotal: number;
   isInterState: boolean;
   taxInclusive: boolean;
+  paymentMethod?: string;
+  paymentStatus?: string;
+  paidAmount?: number;
+  dueAmount?: number;
+  paymentReference?: string | null;
   shop: {
     name: string;
     ownerName: string;
@@ -113,22 +118,33 @@ function ReceiptHalf({
         </div>
 
         {/* Customer Info */}
-        <div className="mt-2 bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-[11px] space-y-0.5">
-          <div>
-            <span className="font-semibold">Customer:</span> {receipt.customer.fullName} ({receipt.customer.mobile})
+        <div className="mt-2 bg-slate-50 border border-slate-200 rounded px-3 py-1.5 text-[11px] space-y-1">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <span className="font-semibold">Customer:</span> {receipt.customer.fullName}
+            </div>
+            <div className="text-right shrink-0">
+              <span className="font-semibold">Phone:</span> {receipt.customer.mobile}
+            </div>
           </div>
-          <div className="text-[10px] text-slate-700">
-            <span className="font-semibold">Address:</span>{' '}
-            {[
-              receipt.customer.address,
-              receipt.customer.village,
-              receipt.customer.mandal,
-              receipt.customer.district,
-              receipt.customer.state,
-            ]
-              .filter(Boolean)
-              .join(', ')}{' '}
-            - {receipt.customer.pinCode}
+          <div className="flex items-start justify-between gap-4 text-[10px] text-slate-700">
+            <div>
+              <span className="font-semibold">Address:</span>{' '}
+              {[
+                receipt.customer.address,
+                receipt.customer.village,
+                receipt.customer.mandal,
+                receipt.customer.district,
+                receipt.customer.state,
+              ]
+                .filter(Boolean)
+                .join(', ')}{' '}
+              - {receipt.customer.pinCode}
+            </div>
+            <div className="text-right shrink-0 font-medium text-slate-800">
+              <span className="font-semibold">Payment Mode:</span>{' '}
+              {(receipt.paymentMethod || 'CASH').replace(/_/g, ' ')}
+            </div>
           </div>
         </div>
 
@@ -224,6 +240,21 @@ function ReceiptHalf({
             <span>Grand Total:</span>
             <span>₹{receipt.grandTotal.toFixed(2)}</span>
           </div>
+          <div className="flex justify-between text-[10px] pt-0.5 text-slate-700">
+            <span>
+              Payment: <span className="font-semibold">{receipt.paymentMethod || 'CASH'}</span> (
+              <span className="font-bold">{receipt.paymentStatus || 'PAID'}</span>)
+            </span>
+            <span>
+              Paid: ₹{(receipt.paidAmount ?? receipt.grandTotal).toFixed(2)}
+              {(receipt.dueAmount ?? 0) > 0 ? ` | Due: ₹${receipt.dueAmount!.toFixed(2)}` : ''}
+            </span>
+          </div>
+          {receipt.paymentReference && (
+            <div className="text-[9px] text-slate-500 text-right">
+              Ref: {receipt.paymentReference}
+            </div>
+          )}
         </div>
       </div>
     </div>
