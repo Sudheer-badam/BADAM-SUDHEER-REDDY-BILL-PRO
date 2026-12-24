@@ -8,6 +8,7 @@ import { A4Receipt, ReceiptData } from '@/components/A4Receipt';
 import { ArrowLeft, Printer, Download, Loader2, CheckCircle2 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { downloadA4TwoCopyVectorPdf } from '@/lib/pdf-receipt';
 
 export default function ReceiptDetailPage() {
   const { receiptId } = useParams<{ receiptId: string }>();
@@ -51,20 +52,24 @@ export default function ReceiptDetailPage() {
   }
 
   async function handleDownloadPdf() {
-    if (!receiptRef.current || !receipt) return;
-    try {
-      const canvas = await html2canvas(receiptRef.current, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-      });
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      pdf.addImage(imgData, 'PNG', 0, 0, 210, 297);
-      pdf.save(`Receipt-${receipt.formattedNumber}.pdf`);
-    } catch {
-      window.print();
+    if (!receipt) return;
+    if (receiptRef.current) {
+      try {
+        const canvas = await html2canvas(receiptRef.current, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+        });
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        pdf.addImage(imgData, 'PNG', 0, 0, 210, 297);
+        pdf.save(`Receipt-${receipt.formattedNumber}.pdf`);
+        return;
+      } catch {
+        // Fallback to pure vector PDF
+      }
     }
+    downloadA4TwoCopyVectorPdf(receipt);
   }
 
   return (

@@ -4,8 +4,7 @@ import React, { useState, useRef } from 'react';
 import { CheckCircle2, Loader2, Printer, ShieldCheck, Download } from 'lucide-react';
 import type { ReceiptData } from '@/components/A4Receipt';
 import { ReceiptStamp } from '@/components/ReceiptStamp';
-import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
+import { downloadVerifiedCustomerPdf } from '@/lib/pdf-receipt';
 
 export function VerifyReceiptClient({ receipt }: { receipt: ReceiptData | null }) {
   const [downloading, setDownloading] = useState(false);
@@ -24,23 +23,11 @@ export function VerifyReceiptClient({ receipt }: { receipt: ReceiptData | null }
     );
   }
 
-  async function handleDownloadPdfProof() {
-    if (!cardRef.current || !receipt) return;
+  function handleDownloadPdfProof() {
+    if (!receipt) return;
     setDownloading(true);
     try {
-      const canvas = await html2canvas(cardRef.current, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-      });
-      const imgData = canvas.toDataURL('image/png');
-      const pdfWidth = 210;
-      const pdfHeight = Math.round((canvas.height * pdfWidth) / canvas.width);
-      const pdf = new jsPDF('p', 'mm', [pdfWidth, Math.max(140, pdfHeight + 10)]);
-      pdf.addImage(imgData, 'PNG', 0, 5, pdfWidth, pdfHeight);
-      pdf.save(`Verified-Receipt-${receipt.formattedNumber}.pdf`);
-    } catch {
-      window.print();
+      downloadVerifiedCustomerPdf(receipt);
     } finally {
       setDownloading(false);
     }

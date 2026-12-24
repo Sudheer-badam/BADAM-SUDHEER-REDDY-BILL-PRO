@@ -10,6 +10,7 @@ import { Search, Plus, Trash2, Printer, Download, Eye, CheckCircle2, Loader2, Ca
 import QRCode from 'qrcode';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { downloadA4TwoCopyVectorPdf } from '@/lib/pdf-receipt';
 
 interface Shop {
   id: string;
@@ -282,20 +283,24 @@ export default function BillingPage() {
   }
 
   async function handleDownloadPdf() {
-    if (!receiptRef.current || !savedReceipt) return;
-    try {
-      const canvas = await html2canvas(receiptRef.current, {
-        scale: 2,
-        useCORS: true,
-        backgroundColor: '#ffffff',
-      });
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('p', 'mm', 'a4');
-      pdf.addImage(imgData, 'PNG', 0, 0, 210, 297);
-      pdf.save(`Receipt-${savedReceipt.formattedNumber}.pdf`);
-    } catch {
-      window.print();
+    if (!savedReceipt) return;
+    if (receiptRef.current) {
+      try {
+        const canvas = await html2canvas(receiptRef.current, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#ffffff',
+        });
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        pdf.addImage(imgData, 'PNG', 0, 0, 210, 297);
+        pdf.save(`Receipt-${savedReceipt.formattedNumber}.pdf`);
+        return;
+      } catch {
+        // Fallback to pure vector PDF (avoids oklch/lab css errors)
+      }
     }
+    downloadA4TwoCopyVectorPdf(savedReceipt);
   }
 
   const filteredCustomers = custSearch.trim()
