@@ -594,6 +594,7 @@ export default function BillingPage() {
                       onChange={(e) => {
                         const mode = e.target.value;
                         setPaymentMethod(mode);
+                        if (mode === 'CASH') setPaymentReference('');
                         if (mode === 'CREDIT') setPaymentStatus('PENDING');
                         else if (paymentStatus === 'PENDING') setPaymentStatus('PAID');
                       }}
@@ -668,13 +669,15 @@ export default function BillingPage() {
                   </div>
                 )}
 
-                <input
-                  type="text"
-                  value={paymentReference}
-                  onChange={(e) => setPaymentReference(e.target.value)}
-                  placeholder="Payment Ref / UPI UTR / Note (Optional)"
-                  className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
-                />
+                {paymentMethod !== 'CASH' && (
+                  <input
+                    type="text"
+                    value={paymentReference}
+                    onChange={(e) => setPaymentReference(e.target.value)}
+                    placeholder="Payment Ref / UPI UTR / Note (Optional)"
+                    className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs"
+                  />
+                )}
               </div>
 
               {/* Branding & Signature Preview */}

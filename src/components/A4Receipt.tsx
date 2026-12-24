@@ -191,9 +191,11 @@ function ReceiptHalf({
               <img
                 src={qrDataUrl}
                 alt="Receipt QR"
-                className="w-14 h-14 border border-slate-300 rounded p-0.5 bg-white mx-auto"
+                className="w-20 h-20 border-2 border-slate-800 rounded-md p-0.5 bg-white mx-auto"
               />
-              <div className="text-[8px] text-slate-500 font-medium mt-0.5">Scan Receipt</div>
+              <div className="text-[9px] text-slate-700 font-bold mt-0.5 uppercase tracking-wide">
+                Scan to Verify
+              </div>
             </div>
           )}
           <div className="text-center">
@@ -269,32 +271,17 @@ export function A4Receipt({ receipt, containerRef }: { receipt: ReceiptData; con
   const [qrDataUrl, setQrDataUrl] = useState('');
 
   useEffect(() => {
-    const custFullAddr = [
-      receipt.customer.address,
-      receipt.customer.village,
-      receipt.customer.mandal,
-      receipt.customer.district,
-      receipt.customer.state,
-      receipt.customer.pinCode,
-    ]
-      .filter(Boolean)
-      .join(', ');
-
-    const qrPayload = [
-      `BILL PRO | ${receipt.shop.name}`,
-      `Receipt No: ${receipt.formattedNumber}`,
-      `Date: ${new Date(receipt.createdAt).toLocaleString('en-IN')}`,
-      `Customer: ${receipt.customer.fullName} (${receipt.customer.mobile})`,
-      `Address: ${custFullAddr}`,
-      `Grand Total: INR ${receipt.grandTotal.toFixed(2)}`,
+    const qrPayload =
       receipt.id !== 'preview'
         ? `https://badamsudheerreddy-billpro.vercel.app/receipts/${receipt.id}`
-        : '',
-    ]
-      .filter(Boolean)
-      .join('\n');
+        : `BILL PRO | Receipt: ${receipt.formattedNumber} | Total: INR ${receipt.grandTotal.toFixed(2)}`;
 
-    QRCode.toDataURL(qrPayload, { width: 140, margin: 1 })
+    QRCode.toDataURL(qrPayload, {
+      width: 240,
+      margin: 1,
+      errorCorrectionLevel: 'M',
+      color: { dark: '#000000', light: '#ffffff' },
+    })
       .then((url) => setQrDataUrl(url))
       .catch(() => setQrDataUrl(''));
   }, [receipt]);
