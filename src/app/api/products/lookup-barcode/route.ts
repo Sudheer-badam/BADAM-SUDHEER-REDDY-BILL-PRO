@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSessionUser } from '@/lib/auth';
+import { prisma } from '@/lib/prisma';
 
 interface BarcodeLookupResult {
   found: boolean;
@@ -11,7 +12,10 @@ interface BarcodeLookupResult {
   description?: string;
   imageUrl?: string;
   sellingPrice?: number;
+  purchasePrice?: number;
+  gstPercentage?: number;
   priceSource?: string;
+  googleSearchUrl?: string;
 }
 
 async function fetchWithTimeout(url: string, timeoutMs = 4500) {
@@ -181,8 +185,35 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Barcode code is required.' }, { status: 400 });
   }
 
+  // 1. Check owner's existing products across all their shops first
+  const localMatch = await prisma.product.findFirst({
+    where: {
+      barcode: code,
+      shop: { ownerId: user.id },
+    },
+    orderBy: { updatedAt: 'desc' },
+  });
+
+  if (localMatch) {
+    return NextResponse.json({
+      found: true,
+      source: 'Your Shop Catalog',
+      barcode: code,
+      brand: localMatch.brand,
+      name: localMatch.name,
+      category: localMatch.category,
+      description: localMatch.description || '',
+      sellingPrice: localMatch.sellingPrice,
+      purchasePrice: localMatch.purchasePrice,
+      gstPercentage: localMatch.gstPercentage,
+      priceSource: 'Saved Shop Price',
+    });
+  }
+
+  // 2. Query India Open Food Facts + global barcode & price databases
   const [productResult, openPrice] = await Promise.all([
     (async () =>
+      (await tryOpenFacts('in.openfoodfacts.org', 'Open Food Facts (India)', code)) ||
       (await tryOpenFacts('world.openfoodfacts.org', 'Open Food Facts', code)) ||
       (await tryUpcItemDb(code)) ||
       (await tryOpenFacts('world.openproductsfacts.org', 'Open Products Facts', code)) ||
@@ -195,6 +226,8 @@ export async function GET(req: Request) {
       productResult.sellingPrice = openPrice.price;
       productResult.priceSource = openPrice.source;
     }
+    const queryTerm = [productResult.brand, productResult.name, 'price India'].filter(Boolean).join(' ');
+    productResult.googleSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(queryTerm)}`;
     return NextResponse.json(productResult);
   }
 
@@ -202,8 +235,9 @@ export async function GET(req: Request) {
     found: false,
     barcode: code,
     ...(openPrice ? { sellingPrice: openPrice.price, priceSource: openPrice.source } : {}),
+    googleSearchUrl: `https://www.google.com/search?q=${encodeURIComponent(`${code} price India`)}`,
     message: openPrice
       ? `Live price found (₹${openPrice.price} via ${openPrice.source}), please enter product name/brand manually.`
-      : 'Product not found in online barcode databases. Please enter details manually.',
+      : 'No live INR price in free barcode catalogs for this barcode. Enter price manually or check Google Price.',
   });
 }
