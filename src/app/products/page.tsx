@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { AppShell } from '@/components/AppShell';
-import { Search, Plus, Loader2, Package, Pencil, Trash2 } from 'lucide-react';
+import { BarcodeScannerModal } from '@/components/BarcodeScannerModal';
+import { Search, Plus, Loader2, Package, Pencil, Trash2, Camera, Keyboard } from 'lucide-react';
 
 interface Shop {
   id: string;
@@ -13,8 +14,10 @@ interface Product {
   id: string;
   brand: string;
   name: string;
+  description?: string | null;
   category: string;
   sku: string;
+  barcode?: string | null;
   purchasePrice: number;
   sellingPrice: number;
   gstPercentage: number;
@@ -44,6 +47,8 @@ export default function ProductsPage() {
   const [minStockAlert, setMinStockAlert] = useState(5);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [scanTarget, setScanTarget] = useState<'form' | 'search'>('form');
 
   useEffect(() => {
     fetch('/api/shops')
@@ -77,13 +82,44 @@ export default function ProductsPage() {
     setEditingId(p.id);
     setBrand(p.brand);
     setName(p.name);
+    setDescription(p.description || '');
     setCategory(p.category);
     setSku(p.sku);
+    setBarcode(p.barcode || '');
     setPurchasePrice(p.purchasePrice);
     setSellingPrice(p.sellingPrice);
     setGstPercentage(p.gstPercentage);
     setMinStockAlert(p.minStockAlert);
     setShowForm(true);
+  }
+
+  function startNewManual() {
+    setEditingId(null);
+    setBrand('');
+    setName('');
+    setDescription('');
+    setCategory('General');
+    setSku('');
+    setBarcode('');
+    setStockQuantity(10);
+    setPurchasePrice(0);
+    setSellingPrice(0);
+    setGstPercentage(18);
+    setMinStockAlert(5);
+    setShowForm(true);
+  }
+
+  function handleBarcodeScanned(code: string) {
+    if (scanTarget === 'search') {
+      setQ(code);
+      return { ok: true, message: `Searching for barcode: ${code}` };
+    }
+    setBarcode(code);
+    if (!sku.trim()) {
+      setSku(code);
+    }
+    setShowForm(true);
+    return { ok: true, message: `Barcode applied: ${code}` };
   }
 
   async function handleSave(e: React.FormEvent) {
@@ -139,7 +175,7 @@ export default function ProductsPage() {
             <h1 className="text-2xl font-bold text-slate-900">Products</h1>
             <p className="text-sm text-slate-500">Add and manage products independently for each shop.</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <select
               value={shopId}
               onChange={(e) => setShopId(e.target.value)}
@@ -152,19 +188,60 @@ export default function ProductsPage() {
               ))}
             </select>
             <button
-              onClick={() => setShowForm(!showForm)}
+              type="button"
+              onClick={() => {
+                startNewManual();
+                setScanTarget('form');
+                setScannerOpen(true);
+              }}
+              disabled={!shopId}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium disabled:opacity-50"
+            >
+              <Camera className="w-4 h-4" />
+              Scan &amp; Add Product
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (showForm && !editingId) {
+                  setShowForm(false);
+                } else {
+                  startNewManual();
+                }
+              }}
               disabled={!shopId}
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-medium disabled:opacity-50"
             >
               <Plus className="w-4 h-4" />
-              Add Product
+              Manual Add
             </button>
           </div>
         </div>
 
         {showForm && (
           <form onSubmit={handleSave} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
-            <h2 className="font-semibold text-slate-900">New Product Details</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="font-semibold text-slate-900">
+                {editingId ? 'Edit Product Details' : 'New Product Details'}
+              </h2>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setScanTarget('form');
+                    setScannerOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  Scan Barcode with Camera
+                </button>
+                <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                  <Keyboard className="w-3.5 h-3.5" />
+                  or enter details below
+                </span>
+              </div>
+            </div>
             {error && <div className="p-3 rounded-lg bg-rose-50 text-rose-700 text-sm">{error}</div>}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
@@ -214,13 +291,28 @@ export default function ProductsPage() {
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Barcode (Optional)</label>
-                <input
-                  type="text"
-                  value={barcode}
-                  onChange={(e) => setBarcode(e.target.value)}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
+                <label className="block text-xs font-medium text-slate-700 mb-1">Barcode (Scan or Enter)</label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={barcode}
+                    onChange={(e) => setBarcode(e.target.value)}
+                    placeholder="Scan or type barcode"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setScanTarget('form');
+                      setScannerOpen(true);
+                    }}
+                    title="Scan Barcode with Camera"
+                    className="px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium flex items-center gap-1 shrink-0"
+                  >
+                    <Camera className="w-4 h-4" />
+                    Scan
+                  </button>
+                </div>
               </div>
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">Initial Stock Qty *</label>
@@ -312,16 +404,36 @@ export default function ProductsPage() {
           </form>
         )}
 
-        <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-          <input
-            type="text"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search products by brand, name, SKU, or category..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-emerald-500"
-          />
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+            <input
+              type="text"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search products by brand, name, SKU, barcode, or category..."
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setScanTarget('search');
+              setScannerOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 text-sm font-medium text-slate-700 shrink-0"
+          >
+            <Camera className="w-4 h-4 text-indigo-600" />
+            Scan Search
+          </button>
         </div>
+
+        <BarcodeScannerModal
+          open={scannerOpen}
+          onClose={() => setScannerOpen(false)}
+          onScan={handleBarcodeScanned}
+          title={scanTarget === 'search' ? 'Scan Barcode to Search Product' : 'Scan Product Barcode'}
+        />
 
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           {loading ? (
@@ -355,7 +467,12 @@ export default function ProductsPage() {
                         <td className="px-4 py-3 font-medium text-slate-900">
                           {p.brand} {p.name}
                         </td>
-                        <td className="px-4 py-3 font-mono text-xs text-slate-600">{p.sku}</td>
+                        <td className="px-4 py-3 font-mono text-xs text-slate-600">
+                          <div>{p.sku}</div>
+                          {p.barcode && (
+                            <div className="text-[11px] text-indigo-600">Barcode: {p.barcode}</div>
+                          )}
+                        </td>
                         <td className="px-4 py-3 text-slate-600">{p.category}</td>
                         <td className="px-4 py-3 font-medium text-slate-900">₹{p.sellingPrice.toFixed(2)}</td>
                         <td className="px-4 py-3 text-slate-600">{p.gstPercentage}%</td>

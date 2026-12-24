@@ -4,8 +4,9 @@ import React, { useEffect, useState, useRef } from 'react';
 import { AppShell } from '@/components/AppShell';
 import { IndiaAddressPicker, AddressValue } from '@/components/IndiaAddressPicker';
 import { A4Receipt, ReceiptData } from '@/components/A4Receipt';
+import { BarcodeScannerModal } from '@/components/BarcodeScannerModal';
 import { calculateBill } from '@/lib/gst';
-import { Search, Plus, Trash2, Printer, Download, Eye, CheckCircle2, Loader2, MessageCircle } from 'lucide-react';
+import { Search, Plus, Trash2, Printer, Download, Eye, CheckCircle2, Loader2, Camera, Keyboard } from 'lucide-react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
 
@@ -29,6 +30,7 @@ interface Product {
   brand: string;
   name: string;
   sku: string;
+  barcode?: string | null;
   sellingPrice: number;
   gstPercentage: number;
   inventory?: { quantity: number } | null;
@@ -89,8 +91,7 @@ export default function BillingPage() {
   const [savedReceipt, setSavedReceipt] = useState<ReceiptData | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [waModalOpen, setWaModalOpen] = useState(false);
-  const [waMessage, setWaMessage] = useState('');
+  const [scannerOpen, setScannerOpen] = useState(false);
   const receiptRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -223,72 +224,28 @@ export default function BillingPage() {
     }
   }
 
-  function openWhatsAppPreview() {
-    if (!savedReceipt) return;
-    const itemsText = savedReceipt.items
-      .map((i, idx) => `${idx + 1}. ${i.productBrand} ${i.productName} x${i.quantity} = ₹${i.totalAmount.toFixed(2)}`)
-      .join('\n');
-    const msg = [
-      `*${savedReceipt.shop.name.toUpperCase()}*`,
-      `_CUSTOMER COPY_`,
-      `━━━━━━━━━━━━━━━━━━━━`,
-      `Address: ${savedReceipt.shop.address}, ${savedReceipt.shop.district}, ${savedReceipt.shop.state} - ${savedReceipt.shop.pinCode}`,
-      `Ph: ${savedReceipt.shop.phone}${savedReceipt.shop.gstNumber ? ` | GSTIN: ${savedReceipt.shop.gstNumber}` : ''}`,
-      `━━━━━━━━━━━━━━━━━━━━`,
-      `*Receipt No:* ${savedReceipt.formattedNumber}`,
-      `*Date:* ${new Date(savedReceipt.createdAt).toLocaleString('en-IN')}`,
-      `*Customer:* ${savedReceipt.customer.fullName} (${savedReceipt.customer.mobile})`,
-      `━━━━━━━━━━━━━━━━━━━━`,
-      `*ITEMS PURCHASED:*`,
-      itemsText,
-      `━━━━━━━━━━━━━━━━━━━━`,
-      `Subtotal: ₹${savedReceipt.subtotal.toFixed(2)}`,
-      savedReceipt.isInterState
-        ? `IGST: ₹${savedReceipt.igstAmount.toFixed(2)}`
-        : `CGST: ₹${savedReceipt.cgstAmount.toFixed(2)} | SGST: ₹${savedReceipt.sgstAmount.toFixed(2)}`,
-      ...(savedReceipt.discount > 0 ? [`Discount: -₹${savedReceipt.discount.toFixed(2)}`] : []),
-      `*GRAND TOTAL: ₹${savedReceipt.grandTotal.toFixed(2)}*`,
-      `━━━━━━━━━━━━━━━━━━━━`,
-      `Thank you for shopping with us!`,
-      `_Powered by BADAM SUDHEER REDDY BILL PRO_`,
-    ].join('\n');
-    setWaMessage(msg);
-    setWaModalOpen(true);
-  }
-
-  async function confirmSendWhatsApp(finalMsg: string) {
-    if (!savedReceipt) return;
-    setWaModalOpen(false);
-    const customerHalf = document.getElementById('customer-copy-half');
-    if (customerHalf) {
-      try {
-        const canvas = await html2canvas(customerHalf, {
-          scale: 2,
-          useCORS: true,
-          backgroundColor: '#ffffff',
-        });
-        const imgData = canvas.toDataURL('image/png');
-        const pdf = new jsPDF('p', 'mm', [210, 145]);
-        pdf.addImage(imgData, 'PNG', 0, 0, 210, 145);
-        const pdfBlob = pdf.output('blob');
-        const fileName = `Customer-Copy-${savedReceipt.formattedNumber}.pdf`;
-        const pdfFile = new File([pdfBlob], fileName, { type: 'application/pdf' });
-        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
-          await navigator.share({
-            files: [pdfFile],
-            title: `Receipt ${savedReceipt.formattedNumber}`,
-            text: finalMsg,
-          });
-          return;
-        }
-        pdf.save(fileName);
-      } catch {
-        // continue to WhatsApp
-      }
+  function handleBillingScan(code: string) {
+    const clean = code.trim().toLowerCase();
+    const matched = products.find(
+      (p) =>
+        (p.barcode && p.barcode.trim().toLowerCase() === clean) ||
+        p.sku.trim().toLowerCase() === clean
+    );
+    if (!matched) {
+      return {
+        ok: false,
+        message: `No product found with barcode/SKU "${code}" in this shop.`,
+      };
     }
-    const phone = savedReceipt.customer.mobile.replace(/\D/g, '');
-    const waPhone = phone.length === 10 ? `91${phone}` : phone;
-    window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(finalMsg)}`, '_blank');
+    const avail = matched.inventory?.quantity ?? 0;
+    if (avail <= 0) {
+      return { ok: false, message: `"${matched.brand} ${matched.name}" is out of stock.` };
+    }
+    addToCart(matched);
+    return {
+      ok: true,
+      message: `Added ${matched.brand} ${matched.name} (₹${matched.sellingPrice.toFixed(2)})`,
+    };
   }
 
   async function handleDownloadPdf() {
@@ -320,7 +277,8 @@ export default function BillingPage() {
     (p) =>
       p.name.toLowerCase().includes(prodSearch.toLowerCase()) ||
       p.brand.toLowerCase().includes(prodSearch.toLowerCase()) ||
-      p.sku.toLowerCase().includes(prodSearch.toLowerCase())
+      p.sku.toLowerCase().includes(prodSearch.toLowerCase()) ||
+      (p.barcode && p.barcode.toLowerCase().includes(prodSearch.toLowerCase()))
   );
 
   // If receipt is saved, show A4 2-copy view with Print & Download PDF
@@ -450,14 +408,31 @@ export default function BillingPage() {
 
             {/* Product Search & Selection */}
             <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-              <h2 className="font-semibold text-slate-900">2. Add Products</h2>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-semibold text-slate-900">2. Add Products</h2>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setScannerOpen(true)}
+                    disabled={!shopId}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm disabled:opacity-50"
+                  >
+                    <Camera className="w-4 h-4" />
+                    Scan Barcode (Camera)
+                  </button>
+                  <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                    <Keyboard className="w-3.5 h-3.5" />
+                    or search manually
+                  </span>
+                </div>
+              </div>
               <div className="relative">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
                 <input
                   type="text"
                   value={prodSearch}
                   onChange={(e) => setProdSearch(e.target.value)}
-                  placeholder="Search products by brand, name, or SKU..."
+                  placeholder="Search products by brand, name, SKU, or barcode..."
                   className="w-full pl-9 pr-4 py-2 rounded-lg border border-slate-300 text-sm"
                 />
               </div>
@@ -652,6 +627,13 @@ export default function BillingPage() {
             />
           </div>
         )}
+        <BarcodeScannerModal
+          open={scannerOpen}
+          onClose={() => setScannerOpen(false)}
+          onScan={handleBillingScan}
+          title="Scan Product Barcode to Add to Bill"
+          continuous={true}
+        />
       </div>
     </AppShell>
   );

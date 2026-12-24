@@ -26,6 +26,7 @@ export async function GET(req: Request) {
               { name: { contains: q } },
               { brand: { contains: q } },
               { sku: { contains: q } },
+              { barcode: { contains: q } },
               { category: { contains: q } },
             ],
           }
