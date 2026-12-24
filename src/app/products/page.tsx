@@ -50,7 +50,7 @@ export default function ProductsPage() {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [scanTarget, setScanTarget] = useState<'form' | 'search'>('form');
   const [lookingUpOnline, setLookingUpOnline] = useState(false);
-  const [lookupInfo, setLookupInfo] = useState<{ ok: boolean; text: string; googleUrl?: string } | null>(null);
+  const [lookupInfo, setLookupInfo] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     fetch('/api/shops')
@@ -125,32 +125,14 @@ export default function ProductsPage() {
         if (data.name) setName(data.name);
         if (data.category) setCategory(data.category);
         if (data.description) setDescription(data.description);
-        if (typeof data.purchasePrice === 'number' && data.purchasePrice > 0) {
-          setPurchasePrice(data.purchasePrice);
-        }
-        if (typeof data.gstPercentage === 'number' && data.gstPercentage >= 0) {
-          setGstPercentage(data.gstPercentage);
-        }
-        if (typeof data.sellingPrice === 'number' && data.sellingPrice > 0) {
-          setSellingPrice(data.sellingPrice);
-        }
-        const priceNote =
-          typeof data.sellingPrice === 'number' && data.sellingPrice > 0
-            ? ` • Price: ₹${data.sellingPrice} (${data.priceSource || 'Online'})`
-            : ' • No live INR price in free catalog — enter Selling Price or check Google';
         setLookupInfo({
           ok: true,
-          text: `Auto-filled from ${data.source}: ${data.brand || ''} ${data.name || ''}${priceNote}`,
-          googleUrl: data.googleSearchUrl,
+          text: `Auto-filled from ${data.source}: ${data.brand || ''} ${data.name || ''} — please enter your Purchase & Selling Price.`,
         });
       } else {
-        if (typeof data.sellingPrice === 'number' && data.sellingPrice > 0) {
-          setSellingPrice(data.sellingPrice);
-        }
         setLookupInfo({
           ok: false,
           text: data.message || `Barcode "${clean}" not found online. Please enter details manually.`,
-          googleUrl: data.googleSearchUrl,
         });
       }
     } catch {
@@ -306,24 +288,13 @@ export default function ProductsPage() {
             )}
             {lookupInfo && !lookingUpOnline && (
               <div
-                className={`p-3 rounded-lg text-sm border flex flex-wrap items-center justify-between gap-2 ${
+                className={`p-3 rounded-lg text-sm border ${
                   lookupInfo.ok
                     ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                     : 'bg-amber-50 border-amber-200 text-amber-800'
                 }`}
               >
-                <span>{lookupInfo.text}</span>
-                {lookupInfo.googleUrl && (
-                  <a
-                    href={lookupInfo.googleUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white border border-slate-300 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 shrink-0"
-                  >
-                    <Globe className="w-3.5 h-3.5" />
-                    Check Live Price on Google
-                  </a>
-                )}
+                {lookupInfo.text}
               </div>
             )}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

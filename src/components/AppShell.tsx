@@ -127,9 +127,14 @@ export function AppShell({
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0 p-4 md:p-8 print:p-0 print:bg-white">
-        {children}
-      </main>
+      <div className="flex-1 min-w-0 flex flex-col justify-between">
+        <main className="flex-1 p-4 md:p-8 print:p-0 print:bg-white">
+          {children}
+        </main>
+        <footer className="px-4 md:px-8 py-4 border-t border-slate-200/80 text-center text-xs text-slate-500 print:hidden">
+          &copy; 2027 <span className="font-semibold text-slate-700">Badam Sudheer Reddy Bill Pro</span>. All rights reserved.
+        </footer>
+      </div>
     </div>
   );
 }

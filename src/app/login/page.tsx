@@ -226,6 +226,9 @@ export default function LoginPage() {
           <p className="mt-6 text-center text-xs text-slate-400">
             By signing in, you agree to our Terms &amp; Conditions • Privacy Policy
           </p>
+          <p className="mt-3 text-center text-xs text-slate-500 font-medium">
+            &copy; 2027 Badam Sudheer Reddy Bill Pro. All rights reserved.
+          </p>
         </div>
       </div>
     </div>
