@@ -210,7 +210,9 @@ export default function CustomersPage() {
                     <tr key={c.id} className="hover:bg-slate-50">
                       <td className="px-4 py-3 font-medium text-slate-900">{c.fullName}</td>
                       <td className="px-4 py-3 text-slate-700">{c.mobile}</td>
-                      <td className="px-4 py-3 text-slate-600 max-w-xs truncate">{c.address}</td>
+                      <td className="px-4 py-3 text-slate-600">
+                        {[c.address, c.village, c.mandal].filter(Boolean).join(', ')}
+                      </td>
                       <td className="px-4 py-3 text-slate-600">
                         {c.district}, {c.state}
                       </td>

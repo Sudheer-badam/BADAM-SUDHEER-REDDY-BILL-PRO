@@ -18,6 +18,8 @@ interface Shop {
   address: string;
   state: string;
   district: string;
+  mandal?: string | null;
+  village?: string | null;
   pinCode: string;
   phone: string;
   gstNumber?: string | null;
@@ -609,6 +611,8 @@ export default function BillingPage() {
                   fullName: custName || 'Walk-in Customer',
                   mobile: custMobile || 'N/A',
                   address: custAddress.address || 'N/A',
+                  village: custAddress.village || '',
+                  mandal: custAddress.mandal || '',
                   district: custAddress.district || '',
                   state: custAddress.state || '',
                   pinCode: custAddress.pinCode || '',

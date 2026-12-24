@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import QRCode from 'qrcode';
 
 export interface ReceiptData {
   id: string;
@@ -51,7 +52,17 @@ export interface ReceiptData {
   }>;
 }
 
-function ReceiptHalf({ receipt, copyLabel, id }: { receipt: ReceiptData; copyLabel: 'CUSTOMER COPY' | 'SHOP OWNER COPY'; id?: string }) {
+function ReceiptHalf({
+  receipt,
+  copyLabel,
+  id,
+  qrDataUrl,
+}: {
+  receipt: ReceiptData;
+  copyLabel: 'CUSTOMER COPY' | 'SHOP OWNER COPY';
+  id?: string;
+  qrDataUrl: string;
+}) {
   return (
     <div id={id} className="relative h-[140mm] px-6 py-2.5 flex flex-col justify-between text-slate-900 bg-white border-2 border-slate-800 outline outline-1 outline-slate-400 -outline-offset-4 rounded box-border overflow-hidden break-inside-avoid">
       {/* Subtle Company Watermark + Brand Logo */}
@@ -152,20 +163,32 @@ function ReceiptHalf({ receipt, copyLabel, id }: { receipt: ReceiptData; copyLab
         </table>
       </div>
 
-      {/* Totals & Signature */}
-      <div className="border-t border-slate-300 pt-2 flex items-end justify-between gap-4">
-        <div className="text-center">
-          {receipt.shop.signature?.signatureDataUrl ? (
-            <img
-              src={receipt.shop.signature.signatureDataUrl}
-              alt="Signature"
-              className="h-10 object-contain mx-auto"
-            />
-          ) : (
-            <div className="h-10" />
+      {/* Totals, QR Code & Signature */}
+      <div className="relative z-10 border-t border-slate-300 pt-2 flex items-end justify-between gap-4">
+        <div className="flex items-end gap-4">
+          {qrDataUrl && (
+            <div className="text-center shrink-0">
+              <img
+                src={qrDataUrl}
+                alt="Receipt QR"
+                className="w-14 h-14 border border-slate-300 rounded p-0.5 bg-white mx-auto"
+              />
+              <div className="text-[8px] text-slate-500 font-medium mt-0.5">Scan Receipt</div>
+            </div>
           )}
-          <div className="text-[10px] border-t border-slate-400 pt-0.5 px-3 font-medium">
-            Authorized Signature
+          <div className="text-center">
+            {receipt.shop.signature?.signatureDataUrl ? (
+              <img
+                src={receipt.shop.signature.signatureDataUrl}
+                alt="Signature"
+                className="h-10 object-contain mx-auto"
+              />
+            ) : (
+              <div className="h-10" />
+            )}
+            <div className="text-[10px] border-t border-slate-400 pt-0.5 px-3 font-medium">
+              Authorized Signature
+            </div>
           </div>
         </div>
 
@@ -208,18 +231,51 @@ function ReceiptHalf({ receipt, copyLabel, id }: { receipt: ReceiptData; copyLab
 }
 
 export function A4Receipt({ receipt, containerRef }: { receipt: ReceiptData; containerRef?: React.RefObject<HTMLDivElement | null> }) {
+  const [qrDataUrl, setQrDataUrl] = useState('');
+
+  useEffect(() => {
+    const custFullAddr = [
+      receipt.customer.address,
+      receipt.customer.village,
+      receipt.customer.mandal,
+      receipt.customer.district,
+      receipt.customer.state,
+      receipt.customer.pinCode,
+    ]
+      .filter(Boolean)
+      .join(', ');
+
+    const qrPayload = [
+      `BILL PRO | ${receipt.shop.name}`,
+      `Receipt No: ${receipt.formattedNumber}`,
+      `Date: ${new Date(receipt.createdAt).toLocaleString('en-IN')}`,
+      `Customer: ${receipt.customer.fullName} (${receipt.customer.mobile})`,
+      `Address: ${custFullAddr}`,
+      `Grand Total: INR ${receipt.grandTotal.toFixed(2)}`,
+      receipt.id !== 'preview'
+        ? `https://badamsudheerreddy-billpro.vercel.app/receipts/${receipt.id}`
+        : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    QRCode.toDataURL(qrPayload, { width: 140, margin: 1 })
+      .then((url) => setQrDataUrl(url))
+      .catch(() => setQrDataUrl(''));
+  }, [receipt]);
+
   return (
     <div
       ref={containerRef}
       className="w-[210mm] h-[296mm] max-h-[296mm] overflow-hidden mx-auto bg-white shadow-lg print:shadow-none print:m-0 flex flex-col justify-between"
     >
-      <ReceiptHalf id="customer-copy-half" receipt={receipt} copyLabel="CUSTOMER COPY" />
+      <ReceiptHalf id="customer-copy-half" receipt={receipt} copyLabel="CUSTOMER COPY" qrDataUrl={qrDataUrl} />
       <div className="border-t-2 border-dashed border-slate-400 my-1 relative print:border-slate-600">
         <span className="absolute left-1/2 -translate-x-1/2 -top-2.5 bg-white px-2 text-[9px] text-slate-500 uppercase tracking-widest">
           Cut Here
         </span>
       </div>
-      <ReceiptHalf receipt={receipt} copyLabel="SHOP OWNER COPY" />
+      <ReceiptHalf receipt={receipt} copyLabel="SHOP OWNER COPY" qrDataUrl={qrDataUrl} />
     </div>
   );
 }
