@@ -19,10 +19,10 @@ export function ReceiptStamp({
 
   const color =
     status === 'PENDING'
-      ? '#be123c' // rose-700
+      ? '#e11d48' // vibrant rose-600
       : status === 'PARTIAL'
-      ? '#b45309' // amber-700
-      : '#047857'; // emerald-700
+      ? '#d97706' // vibrant amber-600
+      : '#059669'; // vibrant emerald-600
 
   const topLabel = shopName.trim().toUpperCase().slice(0, 26);
 
@@ -31,26 +31,25 @@ export function ReceiptStamp({
       className={`pointer-events-none select-none -rotate-12 inline-flex items-center justify-center ${className}`}
       aria-label={`${shopName} ${status} ${method} Stamp`}
     >
-      <svg viewBox="0 0 120 120" className="w-[78px] h-[78px]" xmlns="http://www.w3.org/2000/svg">
+      <svg viewBox="0 0 120 120" className="w-[82px] h-[82px]" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <path id={`topArc-${uid}`} d="M 18,60 A 42,42 0 1,1 102,60" />
-          <path id={`botArc-${uid}`} d="M 16,64 A 44,44 0 0,0 104,64" />
+          <path id={`topArc-${uid}`} d="M 17,58 A 43,43 0 1,1 103,58" />
+          <path id={`botArc-${uid}`} d="M 16,65 A 44,44 0 0,0 104,65" />
         </defs>
 
         {/* Outer double circle */}
-        <circle cx="60" cy="60" r="56" fill="none" stroke={color} strokeWidth="2.5" />
-        <circle cx="60" cy="60" r="51" fill="none" stroke={color} strokeWidth="1" strokeDasharray="3 2" />
-        <circle cx="60" cy="60" r="33" fill="none" stroke={color} strokeWidth="1" />
+        <circle cx="60" cy="60" r="56" fill="none" stroke={color} strokeWidth="2.8" />
+        <circle cx="60" cy="60" r="51" fill="none" stroke={color} strokeWidth="1.1" strokeDasharray="3 2" />
 
         {/* Curved Company / Shop Name */}
-        <text fill={color} fontSize="7.2" fontWeight="800" letterSpacing="0.8">
+        <text fill={color} fontSize="7.4" fontWeight="900" letterSpacing="0.5">
           <textPath href={`#topArc-${uid}`} startOffset="50%" textAnchor="middle">
             {topLabel}
           </textPath>
         </text>
 
         {/* Curved Bottom Tag */}
-        <text fill={color} fontSize="6.5" fontWeight="700" letterSpacing="0.7">
+        <text fill={color} fontSize="6.8" fontWeight="800" letterSpacing="0.5">
           <textPath href={`#botArc-${uid}`} startOffset="50%" textAnchor="middle">
             BILL PRO • VERIFIED
           </textPath>
@@ -59,20 +58,20 @@ export function ReceiptStamp({
         {/* Center Stamp Band */}
         <rect
           x="10"
-          y="45"
+          y="46"
           width="100"
-          height="30"
+          height="28"
           rx="4"
           fill="none"
           stroke={color}
-          strokeWidth="1.8"
+          strokeWidth="2"
         />
         <text
           x="60"
-          y="58"
+          y="59"
           textAnchor="middle"
           fill={color}
-          fontSize="12"
+          fontSize="12.5"
           fontWeight="900"
           letterSpacing="1"
         >
@@ -83,9 +82,9 @@ export function ReceiptStamp({
           y="70"
           textAnchor="middle"
           fill={color}
-          fontSize="7.2"
+          fontSize="7.4"
           fontWeight="800"
-          letterSpacing="0.5"
+          letterSpacing="0.4"
         >
           BY {method}
         </text>

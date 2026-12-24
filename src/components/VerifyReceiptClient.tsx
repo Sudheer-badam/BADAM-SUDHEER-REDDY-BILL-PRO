@@ -211,15 +211,15 @@ export function VerifyReceiptClient({ receipt }: { receipt: ReceiptData | null }
               </div>
             </div>
 
-            <div className="relative w-64 text-xs space-y-1">
-              <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-35 z-0">
+            <div className="relative w-60 text-xs">
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-65 z-0">
                 <ReceiptStamp
                   shopName={receipt.shop.name}
                   paymentStatus={receipt.paymentStatus}
                   paymentMethod={receipt.paymentMethod}
                 />
               </div>
-              <div className="relative z-10 space-y-1">
+              <div className="relative z-10 space-y-0.5">
                 <div className="flex justify-between">
                   <span className="text-slate-600">Subtotal:</span>
                   <span>₹{receipt.subtotal.toFixed(2)}</span>
