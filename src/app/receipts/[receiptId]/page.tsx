@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useRef } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { AppShell } from '@/components/AppShell';
 import { A4Receipt, ReceiptData } from '@/components/A4Receipt';
@@ -11,6 +11,7 @@ import html2canvas from 'html2canvas';
 
 export default function ReceiptDetailPage() {
   const { receiptId } = useParams<{ receiptId: string }>();
+  const router = useRouter();
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
   const [loading, setLoading] = useState(true);
   const [updatingPay, setUpdatingPay] = useState(false);
@@ -18,10 +19,18 @@ export default function ReceiptDetailPage() {
 
   useEffect(() => {
     fetch(`/api/receipts/${receiptId}`)
-      .then((r) => r.json())
-      .then((d) => setReceipt(d.receipt || null))
+      .then((r) => {
+        if (r.status === 401) {
+          router.replace(`/verify/${receiptId}`);
+          return null;
+        }
+        return r.json();
+      })
+      .then((d) => {
+        if (d) setReceipt(d.receipt || null);
+      })
       .finally(() => setLoading(false));
-  }, [receiptId]);
+  }, [receiptId, router]);
 
   async function handleMarkPaid() {
     if (!receipt) return;

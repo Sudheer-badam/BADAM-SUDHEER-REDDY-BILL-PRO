@@ -2,8 +2,10 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { AppShell } from '@/components/AppShell';
-import { Search, Eye, Loader2, History } from 'lucide-react';
+import { BarcodeScannerModal } from '@/components/BarcodeScannerModal';
+import { Search, Eye, Loader2, History, QrCode } from 'lucide-react';
 
 interface ReceiptRow {
   id: string;
@@ -18,9 +20,23 @@ interface ReceiptRow {
 }
 
 export default function ReceiptHistoryPage() {
+  const router = useRouter();
   const [receipts, setReceipts] = useState<ReceiptRow[]>([]);
   const [q, setQ] = useState('');
   const [loading, setLoading] = useState(true);
+  const [scannerOpen, setScannerOpen] = useState(false);
+
+  function handleReceiptQrScan(code: string) {
+    const verifyMatch = code.match(/\/(?:verify|receipts)\/([a-zA-Z0-9_-]+)/);
+    if (verifyMatch) {
+      setScannerOpen(false);
+      router.push(`/verify/${verifyMatch[1]}`);
+      return { ok: true, message: 'Opening verified receipt...' };
+    }
+    setQ(code.trim());
+    setScannerOpen(false);
+    return { ok: true, message: `Searching receipts for: ${code}` };
+  }
 
   const fetchReceipts = useCallback(async () => {
     setLoading(true);
@@ -47,16 +63,33 @@ export default function ReceiptHistoryPage() {
           </p>
         </div>
 
-        <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-          <input
-            type="text"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search receipt #, customer name, mobile, shop, or product..."
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-emerald-500"
-          />
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+            <input
+              type="text"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search receipt #, customer name, mobile, shop, or product..."
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => setScannerOpen(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shrink-0"
+          >
+            <QrCode className="w-4 h-4" />
+            Scan Receipt QR
+          </button>
         </div>
+
+        <BarcodeScannerModal
+          open={scannerOpen}
+          onClose={() => setScannerOpen(false)}
+          onScan={handleReceiptQrScan}
+          title="Scan Receipt QR Code"
+        />
 
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           {loading ? (
