@@ -101,7 +101,7 @@ const KNOWN_INDIAN_BRANDS: Array<{ name: string; aliases?: string[]; category: s
   { name: 'Aashirvaad', category: 'Groceries' },
   { name: 'ITC', category: 'Groceries' },
   { name: 'Parle', category: 'Snacks' },
-  { name: 'Britannia', category: 'Snacks' },
+  { name: 'Britannia', aliases: ['JimJam', 'Jim Jam', 'Good Day', 'Marie Gold', 'Milk Bikis', 'Bourbon'], category: 'Snacks' },
   { name: 'Sunfeast', category: 'Snacks' },
   { name: 'Oreo', category: 'Snacks' },
   { name: 'Cadbury', category: 'Snacks' },
@@ -256,21 +256,34 @@ function toComparableTimestamp(dateStr: string): number {
   return 0;
 }
 
+function isMixedCaseOcrNoise(word: string): boolean {
+  // Rejects broken OCR artifacts like "WvINIT", "aBCd", "lI0x"
+  if (/^[A-Z][a-z]+[A-Z]{2,}$/.test(word)) return true;
+  if (/^[a-z]+[A-Z]+[a-zA-Z]*$/.test(word) && !/^(iPhone|iPad|eBay|mRNA)$/i.test(word)) return true;
+  const caseTransitions = (word.match(/[a-z][A-Z]|[A-Z][a-z]/g) || []).length;
+  return caseTransitions >= 3;
+}
+
 function isReadableLabelLine(line: string): boolean {
   const cleaned = line.trim();
-  if (cleaned.length < 3 || cleaned.length > 65) return false;
+  if (cleaned.length < 4 || cleaned.length > 65) return false;
   if (LABEL_PREFIX_REGEX.test(cleaned)) return false;
   if (BOILERPLATE_LINE_REGEX.test(cleaned)) return false;
   if (/[|{}~_^=<>\[\]\\]/.test(cleaned)) return false;
 
   const letters = (cleaned.match(/[A-Za-z]/g) || []).length;
   const nonSpace = cleaned.replace(/\s+/g, '').length;
-  if (letters < 3 || nonSpace === 0 || letters / nonSpace < 0.55) return false;
+  if (letters < 4 || nonSpace === 0 || letters / nonSpace < 0.65) return false;
 
-  // Reject random OCR fragments made of tiny 1-2 char tokens only
   const words = cleaned.split(/\s+/).filter(Boolean);
-  const hasRealWord = words.some((w) => /[A-Za-z]{3,}/.test(w) && /[aeiouyAEIOUY]/.test(w));
-  return hasRealWord;
+  if (words.some((w) => isMixedCaseOcrNoise(w))) return false;
+
+  // Reject random consonant/vowel soup or isolated noisy uppercase fragments
+  const realWords = words.filter((w) => /^[A-Za-z][A-Za-z'&-]{2,}$/.test(w) && /[aeiouyAEIOUY]/.test(w));
+  if (realWords.length === 0) return false;
+  // Require either 2+ words or 1 clear dictionary-length capitalized/title word (>=5 letters)
+  if (words.length === 1 && realWords[0].length < 5) return false;
+  return true;
 }
 
 function inferCategoryFromText(text: string, matchedBrandCategory?: string): string {

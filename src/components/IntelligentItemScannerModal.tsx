@@ -154,6 +154,20 @@ async function scanCanvasWithHtml5Qrcode(canvas: HTMLCanvasElement): Promise<str
   }
 }
 
+async function rotateDataUrl(dataUrl: string, degrees: 90 | 270): Promise<string> {
+  const img = await loadHtmlImage(dataUrl);
+  if (!img) return dataUrl;
+  const canvas = document.createElement('canvas');
+  canvas.width = img.height;
+  canvas.height = img.width;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return dataUrl;
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate((degrees * Math.PI) / 180);
+  ctx.drawImage(img, -img.width / 2, -img.height / 2);
+  return canvas.toDataURL('image/png');
+}
+
 async function decodeBarcodeFromDataUrl(dataUrl: string): Promise<string> {
   const img = await loadHtmlImage(dataUrl);
   if (!img) return '';
@@ -180,23 +194,24 @@ async function decodeBarcodeFromDataUrl(dataUrl: string): Promise<string> {
     }
   }
 
-  // 2. Multi-region Html5Qrcode passes (full frame -> bottom half -> rotated 90 deg)
-  const regions: Array<{ sx: number; sy: number; sw: number; sh: number; rotate: boolean }> = [
-    { sx: 0, sy: 0, sw: img.width, sh: img.height, rotate: false },
-    { sx: 0, sy: Math.round(img.height * 0.45), sw: img.width, sh: Math.round(img.height * 0.55), rotate: false },
-    { sx: 0, sy: 0, sw: img.width, sh: img.height, rotate: true },
+  // 2. Multi-region + rotated Html5Qrcode passes (0, bottom half, 90, 270 deg)
+  const regions: Array<{ sx: number; sy: number; sw: number; sh: number; rotateDeg: 0 | 90 | 270 }> = [
+    { sx: 0, sy: 0, sw: img.width, sh: img.height, rotateDeg: 0 },
+    { sx: 0, sy: Math.round(img.height * 0.45), sw: img.width, sh: Math.round(img.height * 0.55), rotateDeg: 0 },
+    { sx: 0, sy: 0, sw: img.width, sh: img.height, rotateDeg: 90 },
+    { sx: 0, sy: 0, sw: img.width, sh: img.height, rotateDeg: 270 },
   ];
 
   for (const r of regions) {
     const canvas = document.createElement('canvas');
-    canvas.width = r.rotate ? r.sh : r.sw;
-    canvas.height = r.rotate ? r.sw : r.sh;
+    canvas.width = r.rotateDeg ? r.sh : r.sw;
+    canvas.height = r.rotateDeg ? r.sw : r.sh;
     const ctx = canvas.getContext('2d');
     if (!ctx) continue;
 
-    if (r.rotate) {
+    if (r.rotateDeg) {
       ctx.translate(canvas.width / 2, canvas.height / 2);
-      ctx.rotate(Math.PI / 2);
+      ctx.rotate((r.rotateDeg * Math.PI) / 180);
       ctx.drawImage(img, r.sx, r.sy, r.sw, r.sh, -r.sw / 2, -r.sh / 2, r.sw, r.sh);
     } else {
       ctx.drawImage(img, r.sx, r.sy, r.sw, r.sh, 0, 0, r.sw, r.sh);
@@ -226,6 +241,7 @@ export function IntelligentItemScannerModal({
   const lastRemoteShot1Ref = useRef('');
   const lastRemoteShot2Ref = useRef('');
   const shot1ImageRef = useRef('');
+  const shot2ImageRef = useRef('');
   const pollBusyRef = useRef(false);
   const [shot1Image, setShot1Image] = useState('');
   const [shot2Image, setShot2Image] = useState('');
@@ -233,6 +249,9 @@ export function IntelligentItemScannerModal({
   const [scanProgress, setScanProgress] = useState('');
   const [engineUsed, setEngineUsed] = useState('');
   const [hasAiKey, setHasAiKey] = useState(true);
+  const [aiErrorMsg, setAiErrorMsg] = useState('');
+  const [inlineKeyInput, setInlineKeyInput] = useState('');
+  const [savingKey, setSavingKey] = useState(false);
   const [rawOcrText, setRawOcrText] = useState('');
   const [camError, setCamError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -240,6 +259,16 @@ export function IntelligentItemScannerModal({
   const [form, setForm] = useState<IntelligentScannedProduct>(EMPTY_FORM);
 
   const isCameraStep = step === 'shot1' || step === 'shot2';
+
+  useEffect(() => {
+    if (!open || !shopId) return;
+    fetch(`/api/products/ai-scan?shopId=${encodeURIComponent(shopId)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d.hasAiKey === 'boolean') setHasAiKey(d.hasAiKey);
+      })
+      .catch(() => undefined);
+  }, [open, shopId]);
 
   useEffect(() => {
     if (!open || !isCameraStep || !shopId) return;
@@ -284,6 +313,7 @@ export function IntelligentItemScannerModal({
             }
             if (pData.hasShot2 && pData.shot2DataUrl && pData.shot2DataUrl !== lastRemoteShot2Ref.current) {
               lastRemoteShot2Ref.current = pData.shot2DataUrl;
+              shot2ImageRef.current = pData.shot2DataUrl;
               setShot2Image(pData.shot2DataUrl);
               await extractFieldsFromImage(pData.shot2DataUrl, 'shot2');
             }
@@ -313,11 +343,14 @@ export function IntelligentItemScannerModal({
       lastRemoteShot1Ref.current = '';
       lastRemoteShot2Ref.current = '';
       shot1ImageRef.current = '';
+      shot2ImageRef.current = '';
       pollBusyRef.current = false;
       setShot1Image('');
       setShot2Image('');
       setScanProgress('');
       setHasAiKey(true);
+      setAiErrorMsg('');
+      setInlineKeyInput('');
       setRawOcrText('');
       setCamError('');
       setSaveError('');
@@ -344,6 +377,7 @@ export function IntelligentItemScannerModal({
       let aiData: {
         engine?: string;
         hasAiKey?: boolean;
+        aiError?: string;
         needsClientOcr?: boolean;
         fields?: {
           brand?: string;
@@ -378,6 +412,7 @@ export function IntelligentItemScannerModal({
       if (typeof aiData?.hasAiKey === 'boolean') {
         setHasAiKey(aiData.hasAiKey);
       }
+      setAiErrorMsg(aiData?.aiError || '');
 
       let fields = aiData?.fields ? { ...aiData.fields } : undefined;
       let engine = aiData?.engine && aiData.engine !== 'none' ? aiData.engine : '';
@@ -409,10 +444,19 @@ export function IntelligentItemScannerModal({
           const sparsePass = await worker.recognize(enhancedUrl);
           ocrCombinedText = sparsePass.data.text || '';
 
-          if (ocrCombinedText.trim().length < 40) {
-            await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO });
-            const autoPass = await worker.recognize(dataUrl);
-            ocrCombinedText = `${ocrCombinedText}\n${autoPass.data.text || ''}`.trim();
+          let preliminary = parseProductLabelText(ocrCombinedText);
+          if (!preliminary.brand && !preliminary.barcode && !detectedBarcode) {
+            setScanProgress('Checking rotated label orientation...');
+            const rotated270 = await rotateDataUrl(enhancedUrl, 270);
+            const rot270Pass = await worker.recognize(rotated270);
+            ocrCombinedText = `${ocrCombinedText}\n${rot270Pass.data.text || ''}`.trim();
+            preliminary = parseProductLabelText(ocrCombinedText);
+
+            if (!preliminary.brand && ocrCombinedText.length < 50) {
+              const rotated90 = await rotateDataUrl(enhancedUrl, 90);
+              const rot90Pass = await worker.recognize(rotated90);
+              ocrCombinedText = `${ocrCombinedText}\n${rot90Pass.data.text || ''}`.trim();
+            }
           }
         } catch (ocrErr) {
           console.warn('Browser OCR warning:', ocrErr);
@@ -556,6 +600,7 @@ export function IntelligentItemScannerModal({
           shot1ImageRef.current = reader.result;
           setShot1Image(reader.result);
         } else {
+          shot2ImageRef.current = reader.result;
           setShot2Image(reader.result);
         }
         extractFieldsFromImage(reader.result, currentShot);
@@ -563,6 +608,40 @@ export function IntelligentItemScannerModal({
     };
     reader.readAsDataURL(file);
     e.target.value = '';
+  }
+
+  async function handleSaveInlineAiKey(e: React.FormEvent) {
+    e.preventDefault();
+    const cleanedKey = inlineKeyInput.trim();
+    if (!cleanedKey || !shopId) return;
+    setSavingKey(true);
+    setAiErrorMsg('');
+    try {
+      const res = await fetch(`/api/shops/${shopId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ geminiApiKey: cleanedKey }),
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => null);
+        setAiErrorMsg(d?.error || 'Could not save Gemini API key.');
+        return;
+      }
+      setHasAiKey(true);
+      setInlineKeyInput('');
+
+      const targetImg = shot2ImageRef.current || shot2Image || shot1ImageRef.current || shot1Image;
+      if (targetImg) {
+        await extractFieldsFromImage(
+          targetImg,
+          shot2ImageRef.current || shot2Image ? 'shot2' : 'shot1'
+        );
+      }
+    } catch {
+      setAiErrorMsg('Network error saving Gemini API key.');
+    } finally {
+      setSavingKey(false);
+    }
   }
 
   async function handleDirectSave(e: React.FormEvent) {
@@ -761,40 +840,77 @@ export function IntelligentItemScannerModal({
                   </div>
                 </div>
               ) : (
-                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="flex items-center gap-1.5 font-semibold">
-                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-                      Could not auto-read stylized bottle text cleanly ({engineUsed || 'OCR'}).
-                    </span>
-                    <div className="flex gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setStep('shot1')}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 font-medium"
-                      >
-                        <RotateCcw className="w-3 h-3" />
-                        Retake Shot 1
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setStep('shot2')}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 font-medium"
-                      >
-                        <RotateCcw className="w-3 h-3" />
-                        Retake Shot 2
-                      </button>
-                    </div>
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex flex-wrap items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 font-semibold">
+                    <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                    {hasAiKey
+                      ? `Could not extract details cleanly (${aiErrorMsg || engineUsed || 'OCR'}).`
+                      : 'Offline OCR cannot read rotated/glossy wrappers reliably — enable AI Vision below.'}
+                  </span>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setStep('shot1')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 font-medium"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      Retake Shot 1
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStep('shot2')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 font-medium"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      Retake Shot 2
+                    </button>
                   </div>
-                  {!hasAiKey && shopId && (
-                    <p>
-                      For automatic AI photo reading of bottles/labels (Company, Batch, Mfg, Exp &amp; MRP), add a free Gemini API key in{' '}
-                      <Link href={`/shops/${shopId}`} onClick={onClose} className="font-bold underline text-indigo-700">
-                        Shop Settings
-                      </Link>
-                      .
-                    </p>
-                  )}
+                </div>
+              )}
+
+              {!hasAiKey && shopId && (
+                <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-200 space-y-2 text-xs">
+                  <div className="font-semibold text-indigo-950">
+                    Paste Free Google Gemini API Key (1-Time Setup — Auto-Re-Scans These Photos):
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="password"
+                      value={inlineKeyInput}
+                      onChange={(e) => setInlineKeyInput(e.target.value)}
+                      placeholder="Paste Gemini Key (AIza...) from aistudio.google.com/apikey"
+                      className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSaveInlineAiKey}
+                      disabled={savingKey || !inlineKeyInput.trim() || scanning}
+                      className="px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-semibold disabled:opacity-50 inline-flex items-center justify-center gap-1.5"
+                    >
+                      {(savingKey || scanning) && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                      Save &amp; AI Re-Scan
+                    </button>
+                  </div>
+                  <div className="text-[11px] text-slate-600 flex flex-wrap items-center gap-2">
+                    <a
+                      href="https://aistudio.google.com/apikey"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-indigo-700 underline font-semibold"
+                    >
+                      Get free key at aistudio.google.com/apikey
+                    </a>
+                    <span>• Or configure later in</span>
+                    <Link href={`/shops/${shopId}`} onClick={onClose} className="font-semibold underline text-slate-800">
+                      Shop Settings
+                    </Link>
+                  </div>
+                </div>
+              )}
+
+              {aiErrorMsg && (
+                <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-700 font-medium">
+                  AI Vision error: {aiErrorMsg}
                 </div>
               )}
 

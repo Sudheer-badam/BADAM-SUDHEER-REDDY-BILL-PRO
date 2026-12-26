@@ -12,6 +12,33 @@ function parseGeminiJson(rawText: string) {
   return JSON.parse(cleaned);
 }
 
+async function resolveGeminiKey(userId: string, shopId?: string): Promise<string> {
+  const envKey = process.env.GEMINI_API_KEY?.trim() || '';
+  if (envKey) return envKey;
+
+  const shopSetting = await prisma.shopSettings.findFirst({
+    where: {
+      geminiApiKey: { not: null },
+      shop: {
+        ownerId: userId,
+        ...(shopId ? { id: shopId } : {}),
+      },
+    },
+    select: { geminiApiKey: true },
+  });
+  return shopSetting?.geminiApiKey?.trim() || '';
+}
+
+export async function GET(req: Request) {
+  const user = await getSessionUser();
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+  const { searchParams } = new URL(req.url);
+  const shopId = (searchParams.get('shopId') ?? '').trim();
+  const key = await resolveGeminiKey(user.id, shopId);
+  return NextResponse.json({ hasAiKey: Boolean(key) });
+}
+
 export async function POST(req: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
@@ -27,20 +54,8 @@ export async function POST(req: Request) {
       : [];
     const ocrText = typeof body.ocrText === 'string' ? body.ocrText : '';
 
-    let geminiKey = process.env.GEMINI_API_KEY?.trim() || '';
-    if (!geminiKey) {
-      const shopSetting = await prisma.shopSettings.findFirst({
-        where: {
-          geminiApiKey: { not: null },
-          shop: {
-            ownerId: user.id,
-            ...(shopId ? { id: shopId } : {}),
-          },
-        },
-        select: { geminiApiKey: true },
-      });
-      geminiKey = shopSetting?.geminiApiKey?.trim() || '';
-    }
+    const geminiKey = await resolveGeminiKey(user.id, shopId);
+    let aiError = '';
 
     if (geminiKey && imageList.length > 0) {
       const imageParts = imageList.slice(0, 2).map((img) => {
@@ -110,8 +125,12 @@ Return ONLY valid JSON with these exact keys:
                 },
               });
             }
+          } else {
+            const errJson = await res.json().catch(() => null);
+            aiError = errJson?.error?.message || `Gemini API returned ${res.status}`;
           }
         } catch (e) {
+          aiError = e instanceof Error ? e.message : 'Gemini request failed';
           console.warn(`Gemini Vision (${model}) fallback:`, e);
         }
       }
@@ -122,6 +141,7 @@ Return ONLY valid JSON with these exact keys:
       return NextResponse.json({
         engine: 'Smart Label OCR',
         hasAiKey: Boolean(geminiKey),
+        aiError: aiError || undefined,
         fields,
       });
     }
@@ -129,6 +149,7 @@ Return ONLY valid JSON with these exact keys:
     return NextResponse.json({
       engine: 'none',
       hasAiKey: Boolean(geminiKey),
+      aiError: aiError || undefined,
       needsClientOcr: true,
       fields: parseProductLabelText(''),
     });
