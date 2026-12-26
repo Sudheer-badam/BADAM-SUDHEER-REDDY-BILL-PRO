@@ -35,6 +35,7 @@ interface Product {
   name: string;
   sku: string;
   barcode?: string | null;
+  weight?: string | null;
   sellingPrice: number;
   gstPercentage: number;
   inventory?: { quantity: number } | null;
@@ -316,6 +317,7 @@ export default function BillingPage() {
       p.name.toLowerCase().includes(prodSearch.toLowerCase()) ||
       p.brand.toLowerCase().includes(prodSearch.toLowerCase()) ||
       p.sku.toLowerCase().includes(prodSearch.toLowerCase()) ||
+      (p.weight && p.weight.toLowerCase().includes(prodSearch.toLowerCase())) ||
       (p.barcode && p.barcode.toLowerCase().includes(prodSearch.toLowerCase()))
   );
 
@@ -488,7 +490,7 @@ export default function BillingPage() {
                     >
                       <div className="min-w-0">
                         <div className="font-medium text-sm text-slate-900 truncate">
-                          {p.brand} {p.name}
+                          {p.brand} {p.name} {p.weight ? `(${p.weight})` : ''}
                         </div>
                         <div className="text-xs text-slate-500">
                           ₹{p.sellingPrice.toFixed(2)} • GST {p.gstPercentage}% • Stock: {qty}
@@ -514,7 +516,7 @@ export default function BillingPage() {
                     <div key={item.product.id} className="flex items-center justify-between gap-2 border-b pb-2">
                       <div className="min-w-0 flex-1">
                         <div className="text-sm font-medium truncate">
-                          {item.product.brand} {item.product.name}
+                          {item.product.brand} {item.product.name} {item.product.weight ? `(${item.product.weight})` : ''}
                         </div>
                         <div className="text-xs text-slate-500">
                           ₹{item.unitPrice} × {item.quantity} (GST {item.gstPercentage}%)
@@ -771,7 +773,10 @@ export default function BillingPage() {
                 items: cart.map((c, idx) => ({
                   id: String(idx),
                   productBrand: c.product.brand,
-                  productName: c.product.name,
+                  productName:
+                    c.product.weight && !c.product.name.toLowerCase().includes(c.product.weight.toLowerCase())
+                      ? `${c.product.name} (${c.product.weight})`
+                      : c.product.name,
                   quantity: summary.items[idx].quantity,
                   unitPrice: summary.items[idx].unitPrice,
                   gstPercentage: summary.items[idx].gstPercentage,

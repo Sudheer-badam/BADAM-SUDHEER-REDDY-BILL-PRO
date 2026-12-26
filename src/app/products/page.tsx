@@ -22,6 +22,7 @@ interface Product {
   category: string;
   sku: string;
   barcode?: string | null;
+  weight?: string | null;
   batchCode?: string | null;
   mfgDate?: string | null;
   expDate?: string | null;
@@ -47,6 +48,7 @@ export default function ProductsPage() {
   const [category, setCategory] = useState('General');
   const [sku, setSku] = useState('');
   const [barcode, setBarcode] = useState('');
+  const [weight, setWeight] = useState('');
   const [batchCode, setBatchCode] = useState('');
   const [mfgDate, setMfgDate] = useState('');
   const [expDate, setExpDate] = useState('');
@@ -99,6 +101,7 @@ export default function ProductsPage() {
     setCategory(p.category);
     setSku(p.sku);
     setBarcode(p.barcode || '');
+    setWeight(p.weight || '');
     setBatchCode(p.batchCode || '');
     setMfgDate(p.mfgDate || '');
     setExpDate(p.expDate || '');
@@ -117,6 +120,7 @@ export default function ProductsPage() {
     setCategory('General');
     setSku('');
     setBarcode('');
+    setWeight('');
     setBatchCode('');
     setMfgDate('');
     setExpDate('');
@@ -141,6 +145,7 @@ export default function ProductsPage() {
     setMfgDate(data.mfgDate);
     setExpDate(data.expDate);
     setBarcode(data.barcode);
+    setWeight(data.weight || '');
     setSku(data.sku);
     setDescription(data.description);
     setStockQuantity(data.stockQuantity);
@@ -163,6 +168,7 @@ export default function ProductsPage() {
       if (data.found) {
         if (data.brand) setBrand(data.brand);
         if (data.name) setName(data.name);
+        if (data.weight) setWeight(data.weight);
         if (data.category) setCategory(data.category);
         if (data.description) setDescription(data.description);
         setLookupInfo({
@@ -217,6 +223,7 @@ export default function ProductsPage() {
           category,
           sku,
           barcode,
+          weight,
           batchCode,
           mfgDate,
           expDate,
@@ -238,6 +245,7 @@ export default function ProductsPage() {
         setDescription('');
         setSku('');
         setBarcode('');
+        setWeight('');
         setBatchCode('');
         setMfgDate('');
         setExpDate('');
@@ -360,7 +368,7 @@ export default function ProductsPage() {
                 {lookupInfo.text}
               </div>
             )}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">Brand *</label>
                 <input
@@ -381,6 +389,16 @@ export default function ProductsPage() {
                   placeholder="e.g. Galaxy M34 5G"
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                   required
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Weight / Size (Optional)</label>
+                <input
+                  type="text"
+                  value={weight}
+                  onChange={(e) => setWeight(e.target.value)}
+                  placeholder="e.g. 250 ml, 500 g, 1 kg"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                 />
               </div>
               <div>
@@ -621,7 +639,12 @@ export default function ProductsPage() {
                     return (
                       <tr key={p.id} className="hover:bg-slate-50">
                         <td className="px-4 py-3 font-medium text-slate-900">
-                          {p.brand} {p.name}
+                          <div>{p.brand} {p.name}</div>
+                          {p.weight && (
+                            <span className="inline-block mt-0.5 px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-medium">
+                              Weight / Size: {p.weight}
+                            </span>
+                          )}
                         </td>
                         <td className="px-4 py-3 font-mono text-xs text-slate-600">
                           <div>{p.sku}</div>

@@ -28,6 +28,7 @@ export async function PATCH(
         ...(body.category !== undefined ? { category: String(body.category).trim() } : {}),
         ...(body.sku !== undefined ? { sku: String(body.sku).trim() } : {}),
         ...(body.barcode !== undefined ? { barcode: body.barcode ? String(body.barcode).trim() : null } : {}),
+        ...(body.weight !== undefined ? { weight: body.weight ? String(body.weight).trim() : null } : {}),
         ...(body.batchCode !== undefined ? { batchCode: body.batchCode ? String(body.batchCode).trim() : null } : {}),
         ...(body.mfgDate !== undefined ? { mfgDate: body.mfgDate ? String(body.mfgDate).trim() : null } : {}),
         ...(body.expDate !== undefined ? { expDate: body.expDate ? String(body.expDate).trim() : null } : {}),

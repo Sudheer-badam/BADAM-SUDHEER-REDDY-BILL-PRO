@@ -221,16 +221,22 @@ export async function POST(req: Request) {
           paymentReference,
           notes,
           items: {
-            create: billInputs.map((b: { product: { id: string; name: string; brand: string }; quantity: number; unitPrice: number; gstPercentage: number }, idx: number) => ({
-              productId: b.product.id,
-              productName: b.product.name,
-              productBrand: b.product.brand,
-              quantity: summary.items[idx].quantity,
-              unitPrice: summary.items[idx].unitPrice,
-              gstPercentage: summary.items[idx].gstPercentage,
-              taxAmount: summary.items[idx].taxAmount,
-              totalAmount: summary.items[idx].totalAmount,
-            })),
+            create: billInputs.map((b: { product: { id: string; name: string; brand: string; weight?: string | null }; quantity: number; unitPrice: number; gstPercentage: number }, idx: number) => {
+              const displayWeight =
+                b.product.weight && !b.product.name.toLowerCase().includes(b.product.weight.toLowerCase())
+                  ? ` (${b.product.weight})`
+                  : '';
+              return {
+                productId: b.product.id,
+                productName: `${b.product.name}${displayWeight}`,
+                productBrand: b.product.brand,
+                quantity: summary.items[idx].quantity,
+                unitPrice: summary.items[idx].unitPrice,
+                gstPercentage: summary.items[idx].gstPercentage,
+                taxAmount: summary.items[idx].taxAmount,
+                totalAmount: summary.items[idx].totalAmount,
+              };
+            }),
           },
         },
         include: {

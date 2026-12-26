@@ -1,6 +1,7 @@
 export interface ScannedProductFields {
   brand: string;
   name: string;
+  weight: string;
   category: string;
   sellingPrice: number | null;
   batchCode: string;
@@ -451,15 +452,14 @@ export function parseProductLabelText(rawText: string): ScannedProductFields {
   }
 
   const sizeMatch = text.match(/\b(\d+(?:\.\d+)?\s*(?:ml|l|g|kg|gm|pcs|tabs|tablets|capsules))\b/i);
-  if (name && sizeMatch?.[1] && !name.toLowerCase().includes(sizeMatch[1].toLowerCase())) {
-    name = `${name} (${sizeMatch[1].trim()})`;
-  }
+  const weight = sizeMatch?.[1] ? sizeMatch[1].trim() : '';
 
   const category = inferCategoryFromText(text, matchedBrandCategory);
 
   return {
     brand,
     name,
+    weight,
     category,
     sellingPrice,
     batchCode,

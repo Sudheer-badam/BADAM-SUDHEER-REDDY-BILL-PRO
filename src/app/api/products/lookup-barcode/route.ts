@@ -8,6 +8,7 @@ interface BarcodeLookupResult {
   barcode: string;
   brand?: string;
   name?: string;
+  weight?: string;
   category?: string;
   description?: string;
   imageUrl?: string;
@@ -41,7 +42,7 @@ async function tryOpenFacts(domain: string, sourceLabel: string, code: string): 
       const brand = String(p.brands || '').split(',')[0].trim();
       const rawCat = String(p.categories || '').split(',')[0].trim();
       const category = rawCat ? rawCat.replace(/^[a-z]{2}:/, '') : 'General';
-      const qty = p.quantity ? ` (${String(p.quantity).trim()})` : '';
+      const weight = p.quantity ? String(p.quantity).trim() : '';
 
       if (!name && !brand) return null;
 
@@ -50,7 +51,8 @@ async function tryOpenFacts(domain: string, sourceLabel: string, code: string): 
         source: sourceLabel,
         barcode: code,
         brand: brand || 'Generic',
-        name: `${name}${qty}`.trim(),
+        name: name.trim(),
+        weight,
         category,
         description: p.generic_name || p.ingredients_text || '',
         imageUrl: p.image_front_small_url || p.image_url || undefined,
@@ -108,7 +110,7 @@ async function tryOpenFactsSearch(domain: string, sourceLabel: string, query: st
     const brand = String(match.brands || '').split(',')[0].trim();
     const rawCat = String(match.categories || '').split(',')[0].trim();
     const category = rawCat ? rawCat.replace(/^[a-z]{2}:/, '') : 'General';
-    const qty = match.quantity ? ` (${String(match.quantity).trim()})` : '';
+    const weight = match.quantity ? String(match.quantity).trim() : '';
     if (!name && !brand) return null;
 
     return {
@@ -116,7 +118,8 @@ async function tryOpenFactsSearch(domain: string, sourceLabel: string, query: st
       source: sourceLabel,
       barcode: String(match.code || ''),
       brand: brand || '',
-      name: `${name}${qty}`.trim(),
+      name: name.trim(),
+      weight,
       category,
       description: String(match.generic_name || ''),
     };
@@ -164,6 +167,7 @@ export async function GET(req: Request) {
       barcode: code,
       brand: localMatch.brand,
       name: localMatch.name,
+      weight: localMatch.weight || '',
       category: localMatch.category,
       description: localMatch.description || '',
     });

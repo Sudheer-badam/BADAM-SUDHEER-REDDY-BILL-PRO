@@ -20,6 +20,7 @@ import {
 export interface IntelligentScannedProduct {
   brand: string;
   name: string;
+  weight: string;
   category: string;
   sellingPrice: number;
   purchasePrice: number;
@@ -45,6 +46,7 @@ interface Props {
 const EMPTY_FORM: IntelligentScannedProduct = {
   brand: '',
   name: '',
+  weight: '',
   category: 'General',
   sellingPrice: 0,
   purchasePrice: 0,
@@ -382,6 +384,7 @@ export function IntelligentItemScannerModal({
         fields?: {
           brand?: string;
           name?: string;
+          weight?: string;
           category?: string;
           sellingPrice?: number | null;
           batchCode?: string;
@@ -483,6 +486,7 @@ export function IntelligentItemScannerModal({
         fields = {
           brand: fields?.brand || parsedLocal.brand,
           name: fields?.name || parsedLocal.name,
+          weight: fields?.weight || parsedLocal.weight,
           category:
             fields?.category && fields.category !== 'General' ? fields.category : parsedLocal.category,
           sellingPrice: fields?.sellingPrice || parsedLocal.sellingPrice,
@@ -508,6 +512,7 @@ export function IntelligentItemScannerModal({
             catalogMatched = true;
             if (bData.brand) fields.brand = bData.brand;
             if (bData.name) fields.name = bData.name;
+            if (bData.weight) fields.weight = bData.weight;
             if (bData.category && bData.category !== 'General') {
               fields.category = bData.category;
             }
@@ -525,6 +530,7 @@ export function IntelligentItemScannerModal({
             catalogMatched = true;
             if (qData.brand) fields.brand = qData.brand;
             if (qData.name) fields.name = qData.name;
+            if (qData.weight) fields.weight = qData.weight;
             if (qData.category && qData.category !== 'General') {
               fields.category = qData.category;
             }
@@ -557,6 +563,7 @@ export function IntelligentItemScannerModal({
           ...prev,
           brand: mergedBrand,
           name: mergedName,
+          weight: fields?.weight || prev.weight,
           category:
             fields?.category && fields.category !== 'General' ? fields.category : prev.category,
           sellingPrice:
@@ -967,7 +974,7 @@ export function IntelligentItemScannerModal({
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">Company / Brand *</label>
                   <input
@@ -986,6 +993,16 @@ export function IntelligentItemScannerModal({
                     onChange={(e) => setForm({ ...form, name: e.target.value })}
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                     required
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 mb-1">Weight / Size</label>
+                  <input
+                    type="text"
+                    value={form.weight}
+                    onChange={(e) => setForm({ ...form, weight: e.target.value })}
+                    placeholder="e.g. 250 ml, 500 g"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                   />
                 </div>
                 <div>

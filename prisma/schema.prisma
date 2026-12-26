@@ -101,6 +101,7 @@ model Product {
   category       String
   sku            String
   barcode        String?
+  weight         String?
   batchCode      String?
   mfgDate        String?
   expDate        String?

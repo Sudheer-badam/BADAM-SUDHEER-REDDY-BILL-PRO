@@ -70,7 +70,8 @@ Read ONLY what is actually visible across ALL provided images — do not guess o
 Return ONLY valid JSON with these exact keys:
 {
   "brand": "Company or brand name e.g. Pears, Dabur, Cipla, Samsung (empty string if not visible)",
-  "name": "Full product name, variant and net size e.g. Pure & Gentle Body Wash Glow 250ml (empty string if not visible)",
+  "name": "Product name & variant e.g. Pure & Gentle Body Wash Glow (empty string if not visible)",
+  "weight": "Net weight / volume / pack size as printed e.g. 250 ml, 500 g, 1 kg, 10 pcs (empty string if not visible)",
   "category": "One short category: Personal Care, Medicines, Groceries, Snacks, Beverages, Household, Fertilizers, Electronics, or General",
   "sellingPrice": number or null (MRP / retail price in INR, digits only),
   "batchCode": "Batch No / Lot No (empty string if not clearly visible)",
@@ -127,6 +128,7 @@ Return ONLY valid JSON with these exact keys:
                 fields: {
                   brand: String(parsed.brand || '').trim(),
                   name: String(parsed.name || '').trim(),
+                  weight: String(parsed.weight || '').trim(),
                   category: String(parsed.category || 'General').trim(),
                   sellingPrice:
                     typeof parsed.sellingPrice === 'number' && parsed.sellingPrice > 0
