@@ -1033,7 +1033,7 @@ export function IntelligentItemScannerModal({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-700 mb-1">Selling Price / MRP (₹) *</label>
                   <input
@@ -1042,18 +1042,6 @@ export function IntelligentItemScannerModal({
                     step="0.01"
                     value={form.sellingPrice}
                     onChange={(e) => setForm({ ...form, sellingPrice: Number(e.target.value) })}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Purchase Price (₹) *</label>
-                  <input
-                    type="number"
-                    min={0}
-                    step="0.01"
-                    value={form.purchasePrice}
-                    onChange={(e) => setForm({ ...form, purchasePrice: Number(e.target.value) })}
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
                     required
                   />

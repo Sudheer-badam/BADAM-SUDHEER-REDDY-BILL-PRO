@@ -167,7 +167,7 @@ export default function ProductsPage() {
         if (data.description) setDescription(data.description);
         setLookupInfo({
           ok: true,
-          text: `Auto-filled from ${data.source}: ${data.brand || ''} ${data.name || ''} — please enter your Purchase & Selling Price.`,
+          text: `Auto-filled from ${data.source}: ${data.brand || ''} ${data.name || ''} — please enter your Selling Price.`,
         });
       } else {
         setLookupInfo({
@@ -487,19 +487,7 @@ export default function ProductsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-              <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Purchase Price (₹) *</label>
-                <input
-                  type="number"
-                  min={0}
-                  step="0.01"
-                  value={purchasePrice}
-                  onChange={(e) => setPurchasePrice(Number(e.target.value))}
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                  required
-                />
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">Selling Price (₹) *</label>
                 <input
