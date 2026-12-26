@@ -15,9 +15,6 @@ import {
   AlertTriangle,
   RotateCcw,
   ArrowRight,
-  Smartphone,
-  Copy,
-  Check,
 } from 'lucide-react';
 
 export interface IntelligentScannedProduct {
@@ -140,10 +137,7 @@ export function IntelligentItemScannerModal({
 
   const [step, setStep] = useState<'shot1' | 'shot2' | 'review'>('shot1');
   const [remoteToken, setRemoteToken] = useState('');
-  const [remoteUrl, setRemoteUrl] = useState('');
   const [remoteQrDataUrl, setRemoteQrDataUrl] = useState('');
-  const [remoteStatusText, setRemoteStatusText] = useState('');
-  const [copiedLink, setCopiedLink] = useState(false);
   const lastRemoteShot1Ref = useRef('');
   const lastRemoteShot2Ref = useRef('');
   const pollBusyRef = useRef(false);
@@ -171,7 +165,6 @@ export function IntelligentItemScannerModal({
       try {
         let tokenToUse = remoteToken;
         if (!tokenToUse) {
-          setRemoteStatusText('Creating Phone Camera QR link...');
           const res = await fetch('/api/products/remote-scan', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -179,17 +172,15 @@ export function IntelligentItemScannerModal({
           });
           const data = await res.json();
           if (!res.ok || !data.token) {
-            setRemoteStatusText(data.error || 'Failed to generate Phone QR link.');
+            setCamError(data.error || 'Failed to generate Phone QR link.');
             return;
           }
           tokenToUse = data.token;
           if (cancelled) return;
           setRemoteToken(tokenToUse);
           const link = `${window.location.origin}/mobile-scan/${tokenToUse}`;
-          setRemoteUrl(link);
-          const qr = await QRCode.toDataURL(link, { width: 220, margin: 1 });
+          const qr = await QRCode.toDataURL(link, { width: 240, margin: 1 });
           if (!cancelled) setRemoteQrDataUrl(qr);
-          setRemoteStatusText('Scan this QR with your phone camera, then capture Shot 1 (Front).');
         }
 
         pollTimer = setInterval(async () => {
@@ -202,16 +193,11 @@ export function IntelligentItemScannerModal({
             if (pData.hasShot1 && pData.shot1DataUrl && pData.shot1DataUrl !== lastRemoteShot1Ref.current) {
               lastRemoteShot1Ref.current = pData.shot1DataUrl;
               setShot1Image(pData.shot1DataUrl);
-              setRemoteStatusText('Shot 1 received from phone! Scanning Front details...');
               await extractFieldsFromImage(pData.shot1DataUrl, 'shot1');
-              if (!cancelled && !lastRemoteShot2Ref.current) {
-                setRemoteStatusText('Shot 1 scanned! Now take Shot 2 (Back / Price) on your phone.');
-              }
             }
             if (pData.hasShot2 && pData.shot2DataUrl && pData.shot2DataUrl !== lastRemoteShot2Ref.current) {
               lastRemoteShot2Ref.current = pData.shot2DataUrl;
               setShot2Image(pData.shot2DataUrl);
-              setRemoteStatusText('Shot 2 received from phone! Scanning Batch, Mfg, Exp & MRP...');
               await extractFieldsFromImage(pData.shot2DataUrl, 'shot2');
             }
           } catch {
@@ -221,7 +207,7 @@ export function IntelligentItemScannerModal({
           }
         }, 2000);
       } catch {
-        if (!cancelled) setRemoteStatusText('Unable to connect Phone Camera Sync.');
+        if (!cancelled) setCamError('Unable to connect Phone Camera Sync.');
       }
     }
 
@@ -236,9 +222,7 @@ export function IntelligentItemScannerModal({
     if (!open) {
       setStep('shot1');
       setRemoteToken('');
-      setRemoteUrl('');
       setRemoteQrDataUrl('');
-      setRemoteStatusText('');
       lastRemoteShot1Ref.current = '';
       lastRemoteShot2Ref.current = '';
       pollBusyRef.current = false;
@@ -598,52 +582,20 @@ export function IntelligentItemScannerModal({
                 </div>
               )}
 
-              <div className="p-4 rounded-2xl bg-slate-50 border border-indigo-200 flex flex-col sm:flex-row items-center gap-4">
-                <div className="bg-white p-2.5 rounded-xl border border-slate-200 shadow-xs shrink-0">
+              <div className="p-6 rounded-2xl bg-slate-50 border border-indigo-200 flex flex-col items-center justify-center relative">
+                <div className="bg-white p-3 rounded-2xl border border-slate-200 shadow-xs relative">
                   {remoteQrDataUrl ? (
-                    <img src={remoteQrDataUrl} alt="Mobile Scan QR" className="w-44 h-44" />
+                    <img src={remoteQrDataUrl} alt="Scan QR" className="w-52 h-52" />
                   ) : (
-                    <div className="w-44 h-44 flex items-center justify-center text-slate-400">
-                      <Loader2 className="w-7 h-7 animate-spin" />
+                    <div className="w-52 h-52 flex items-center justify-center text-slate-400">
+                      <Loader2 className="w-8 h-8 animate-spin" />
                     </div>
                   )}
-                </div>
-                <div className="space-y-2.5 text-xs text-slate-700 flex-1">
-                  <div className="font-bold text-sm text-slate-900 flex items-center gap-1.5">
-                    <Smartphone className="w-4 h-4 text-indigo-600" />
-                    Scan QR With Mobile Phone Camera
-                  </div>
-                  <ol className="list-decimal list-inside space-y-1 text-slate-600">
-                    <li>Scan this QR with your phone camera / Google Lens.</li>
-                    <li>
-                      Tap <strong>Open Camera (Shot 1)</strong> for Front (Company &amp; Model).
-                    </li>
-                    <li>
-                      Tap <strong>Open Camera (Shot 2)</strong> for Back/Label (Batch, Mfg, Exp &amp; MRP).
-                    </li>
-                    <li>This screen automatically advances to Stock Quantity &amp; Save!</li>
-                  </ol>
-                  <div className="p-2.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900 font-medium flex items-center gap-2">
-                    {scanning ? (
-                      <Loader2 className="w-4 h-4 animate-spin text-indigo-600 shrink-0" />
-                    ) : (
-                      <Sparkles className="w-4 h-4 text-indigo-600 shrink-0" />
-                    )}
-                    <span>{scanProgress || remoteStatusText || 'Waiting for phone camera...'}</span>
-                  </div>
-                  {remoteUrl && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard?.writeText(remoteUrl);
-                        setCopiedLink(true);
-                        setTimeout(() => setCopiedLink(false), 2000);
-                      }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium"
-                    >
-                      {copiedLink ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
-                      {copiedLink ? 'Link Copied' : 'Copy Mobile Link'}
-                    </button>
+                  {scanning && (
+                    <div className="absolute inset-0 bg-white/85 rounded-2xl flex flex-col items-center justify-center gap-2 text-indigo-700">
+                      <Loader2 className="w-8 h-8 animate-spin" />
+                      {scanProgress && <span className="text-xs font-semibold text-center px-2">{scanProgress}</span>}
+                    </div>
                   )}
                 </div>
               </div>
