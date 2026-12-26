@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from 'html5-qrcode';
 import { Camera, X, Keyboard, Upload, CheckCircle2, AlertCircle, RefreshCw } from 'lucide-react';
+import { pickPreferredCamera, savePreferredCamera } from '@/lib/camera-preferences';
 
 interface BarcodeScannerModalProps {
   open: boolean;
@@ -35,6 +36,7 @@ export function BarcodeScannerModal({
   const [mode, setMode] = useState<'camera' | 'manual'>('camera');
   const [cameras, setCameras] = useState<Array<{ id: string; label: string }>>([]);
   const [selectedCameraId, setSelectedCameraId] = useState('');
+  const [refreshNonce, setRefreshNonce] = useState(0);
   const [manualCode, setManualCode] = useState('');
   const [camError, setCamError] = useState('');
   const [scanStatus, setScanStatus] = useState<{ ok: boolean; text: string } | null>(null);
@@ -77,10 +79,10 @@ export function BarcodeScannerModal({
         }
         setCameras(devices);
         const preferred =
-          selectedCameraId ||
-          devices.find((d) => /back|rear|environment/i.test(d.label))?.id ||
-          devices[0].id;
-        if (!selectedCameraId) setSelectedCameraId(preferred);
+          selectedCameraId && devices.some((d) => d.id === selectedCameraId)
+            ? selectedCameraId
+            : pickPreferredCamera(devices);
+        if (preferred !== selectedCameraId) setSelectedCameraId(preferred);
 
         await stopScanner();
         if (cancelled) return;
@@ -139,7 +141,7 @@ export function BarcodeScannerModal({
       cancelled = true;
       stopScanner();
     };
-  }, [open, mode, selectedCameraId]);
+  }, [open, mode, selectedCameraId, refreshNonce]);
 
   async function handleFileScan(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -256,22 +258,40 @@ export function BarcodeScannerModal({
 
           {mode === 'camera' ? (
             <div className="space-y-3">
-              {cameras.length > 1 && (
-                <div className="flex items-center gap-2">
-                  <RefreshCw className="w-4 h-4 text-slate-500 shrink-0" />
-                  <select
-                    value={selectedCameraId}
-                    onChange={(e) => setSelectedCameraId(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs bg-white"
-                  >
-                    {cameras.map((c) => (
+              <div className="flex items-center gap-2">
+                <select
+                  value={selectedCameraId}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setSelectedCameraId(nextId);
+                    savePreferredCamera(cameras, nextId);
+                  }}
+                  className="flex-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs bg-white"
+                  aria-label="Select camera"
+                >
+                  {cameras.length === 0 ? (
+                    <option value="">Detecting cameras...</option>
+                  ) : (
+                    cameras.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.label || `Camera ${c.id.slice(0, 6)}`}
                       </option>
-                    ))}
-                  </select>
-                </div>
-              )}
+                    ))
+                  )}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCameraId('');
+                    setRefreshNonce((n) => n + 1);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-medium text-slate-700 shrink-0"
+                  title="Refresh after connecting mobile via USB data cable"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  Detect USB Cam
+                </button>
+              </div>
 
               <div
                 id={containerId}

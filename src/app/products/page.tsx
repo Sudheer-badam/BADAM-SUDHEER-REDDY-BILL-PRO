@@ -3,7 +3,11 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { AppShell } from '@/components/AppShell';
 import { BarcodeScannerModal } from '@/components/BarcodeScannerModal';
-import { Search, Plus, Loader2, Package, Pencil, Trash2, Camera, Keyboard, Globe } from 'lucide-react';
+import {
+  IntelligentItemScannerModal,
+  IntelligentScannedProduct,
+} from '@/components/IntelligentItemScannerModal';
+import { Search, Plus, Loader2, Package, Pencil, Trash2, Camera, Keyboard, Globe, Sparkles } from 'lucide-react';
 
 interface Shop {
   id: string;
@@ -18,6 +22,9 @@ interface Product {
   category: string;
   sku: string;
   barcode?: string | null;
+  batchCode?: string | null;
+  mfgDate?: string | null;
+  expDate?: string | null;
   purchasePrice: number;
   sellingPrice: number;
   gstPercentage: number;
@@ -40,6 +47,9 @@ export default function ProductsPage() {
   const [category, setCategory] = useState('General');
   const [sku, setSku] = useState('');
   const [barcode, setBarcode] = useState('');
+  const [batchCode, setBatchCode] = useState('');
+  const [mfgDate, setMfgDate] = useState('');
+  const [expDate, setExpDate] = useState('');
   const [stockQuantity, setStockQuantity] = useState(10);
   const [purchasePrice, setPurchasePrice] = useState(0);
   const [sellingPrice, setSellingPrice] = useState(0);
@@ -48,6 +58,7 @@ export default function ProductsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [scannerOpen, setScannerOpen] = useState(false);
+  const [aiScannerOpen, setAiScannerOpen] = useState(false);
   const [scanTarget, setScanTarget] = useState<'form' | 'search'>('form');
   const [lookingUpOnline, setLookingUpOnline] = useState(false);
   const [lookupInfo, setLookupInfo] = useState<{ ok: boolean; text: string } | null>(null);
@@ -88,6 +99,9 @@ export default function ProductsPage() {
     setCategory(p.category);
     setSku(p.sku);
     setBarcode(p.barcode || '');
+    setBatchCode(p.batchCode || '');
+    setMfgDate(p.mfgDate || '');
+    setExpDate(p.expDate || '');
     setPurchasePrice(p.purchasePrice);
     setSellingPrice(p.sellingPrice);
     setGstPercentage(p.gstPercentage);
@@ -103,12 +117,38 @@ export default function ProductsPage() {
     setCategory('General');
     setSku('');
     setBarcode('');
+    setBatchCode('');
+    setMfgDate('');
+    setExpDate('');
     setStockQuantity(10);
     setPurchasePrice(0);
     setSellingPrice(0);
     setGstPercentage(18);
     setMinStockAlert(5);
     setLookupInfo(null);
+    setShowForm(true);
+  }
+
+  function handleApplyAiScan(data: IntelligentScannedProduct) {
+    setEditingId(null);
+    setBrand(data.brand);
+    setName(data.name);
+    setCategory(data.category);
+    setSellingPrice(data.sellingPrice);
+    setPurchasePrice(data.purchasePrice);
+    setGstPercentage(data.gstPercentage);
+    setBatchCode(data.batchCode);
+    setMfgDate(data.mfgDate);
+    setExpDate(data.expDate);
+    setBarcode(data.barcode);
+    setSku(data.sku);
+    setDescription(data.description);
+    setStockQuantity(data.stockQuantity);
+    setMinStockAlert(data.minStockAlert);
+    setLookupInfo({
+      ok: true,
+      text: 'AI Camera scanned item details applied. Verify Stock Quantity and click Save Product.',
+    });
     setShowForm(true);
   }
 
@@ -177,6 +217,9 @@ export default function ProductsPage() {
           category,
           sku,
           barcode,
+          batchCode,
+          mfgDate,
+          expDate,
           stockQuantity,
           purchasePrice,
           sellingPrice,
@@ -195,6 +238,9 @@ export default function ProductsPage() {
         setDescription('');
         setSku('');
         setBarcode('');
+        setBatchCode('');
+        setMfgDate('');
+        setExpDate('');
         fetchProducts();
       }
     } catch {
@@ -226,6 +272,15 @@ export default function ProductsPage() {
             </select>
             <button
               type="button"
+              onClick={() => setAiScannerOpen(true)}
+              disabled={!shopId}
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white rounded-xl text-sm font-semibold shadow-sm disabled:opacity-50"
+            >
+              <Sparkles className="w-4 h-4" />
+              AI Camera Scan Item
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 startNewManual();
                 setScanTarget('form');
@@ -235,7 +290,7 @@ export default function ProductsPage() {
               className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-medium disabled:opacity-50"
             >
               <Camera className="w-4 h-4" />
-              Scan &amp; Add Product
+              Scan Barcode
             </button>
             <button
               type="button"
@@ -261,7 +316,15 @@ export default function ProductsPage() {
               <h2 className="font-semibold text-slate-900">
                 {editingId ? 'Edit Product Details' : 'New Product Details'}
               </h2>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAiScannerOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-violet-50 border border-violet-200 text-violet-700 hover:bg-violet-100 text-xs font-semibold"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  AI Scan Item Photo
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -271,11 +334,11 @@ export default function ProductsPage() {
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold"
                 >
                   <Camera className="w-3.5 h-3.5" />
-                  Scan Barcode with Camera
+                  Scan Barcode
                 </button>
                 <span className="inline-flex items-center gap-1 text-xs text-slate-500">
                   <Keyboard className="w-3.5 h-3.5" />
-                  or enter details below
+                  or enter manually
                 </span>
               </div>
             </div>
@@ -391,6 +454,39 @@ export default function ProductsPage() {
               </div>
             </div>
 
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Batch Code (Optional)</label>
+                <input
+                  type="text"
+                  value={batchCode}
+                  onChange={(e) => setBatchCode(e.target.value)}
+                  placeholder="e.g. BT2409A"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Mfg Date (Optional)</label>
+                <input
+                  type="text"
+                  value={mfgDate}
+                  onChange={(e) => setMfgDate(e.target.value)}
+                  placeholder="e.g. 08/2026"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-slate-700 mb-1">Exp Date (Optional)</label>
+                <input
+                  type="text"
+                  value={expDate}
+                  onChange={(e) => setExpDate(e.target.value)}
+                  placeholder="e.g. 07/2028"
+                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">Purchase Price (₹) *</label>
@@ -499,6 +595,14 @@ export default function ProductsPage() {
           title={scanTarget === 'search' ? 'Scan Barcode to Search Product' : 'Scan Product Barcode'}
         />
 
+        <IntelligentItemScannerModal
+          open={aiScannerOpen}
+          shopId={shopId}
+          onClose={() => setAiScannerOpen(false)}
+          onApplyToForm={handleApplyAiScan}
+          onProductSaved={fetchProducts}
+        />
+
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           {loading ? (
             <div className="flex justify-center py-12">
@@ -515,7 +619,7 @@ export default function ProductsPage() {
                 <thead className="bg-slate-50 text-xs text-slate-500 border-b">
                   <tr>
                     <th className="px-4 py-3">Brand & Product</th>
-                    <th className="px-4 py-3">SKU</th>
+                    <th className="px-4 py-3">SKU / Batch / Dates</th>
                     <th className="px-4 py-3">Category</th>
                     <th className="px-4 py-3">Selling Price</th>
                     <th className="px-4 py-3">GST %</th>
@@ -535,6 +639,16 @@ export default function ProductsPage() {
                           <div>{p.sku}</div>
                           {p.barcode && (
                             <div className="text-[11px] text-indigo-600">Barcode: {p.barcode}</div>
+                          )}
+                          {p.batchCode && (
+                            <div className="text-[11px] text-slate-700">Batch: {p.batchCode}</div>
+                          )}
+                          {(p.mfgDate || p.expDate) && (
+                            <div className="text-[11px] text-amber-700">
+                              {p.mfgDate ? `Mfg: ${p.mfgDate}` : ''}
+                              {p.mfgDate && p.expDate ? ' | ' : ''}
+                              {p.expDate ? `Exp: ${p.expDate}` : ''}
+                            </div>
                           )}
                         </td>
                         <td className="px-4 py-3 text-slate-600">{p.category}</td>

@@ -43,8 +43,9 @@ model Shop {
   customers      Customer[]
   products       Product[]
   inventories    Inventory[]
-  stockMovements StockMovement[]
-  receipts       Receipt[]
+  stockMovements     StockMovement[]
+  receipts           Receipt[]
+  remoteScanSessions RemoteScanSession[]
 
   @@index([ownerId])
 }
@@ -99,6 +100,9 @@ model Product {
   category       String
   sku            String
   barcode        String?
+  batchCode      String?
+  mfgDate        String?
+  expDate        String?
   purchasePrice  Float
   sellingPrice   Float
   gstPercentage  Float           @default(18)
@@ -189,4 +193,20 @@ model ReceiptItem {
   totalAmount   Float
 
   @@index([receiptId])
+}
+
+model RemoteScanSession {
+  id           String   @id @default(cuid())
+  shopId       String
+  shop         Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  token        String   @unique
+  shot1DataUrl String?
+  shot2DataUrl String?
+  status       String   @default("WAITING")
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([token])
+  @@index([expiresAt])
 }

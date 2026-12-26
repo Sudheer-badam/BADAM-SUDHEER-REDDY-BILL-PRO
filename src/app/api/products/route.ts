@@ -27,6 +27,7 @@ export async function GET(req: Request) {
               { brand: { contains: q } },
               { sku: { contains: q } },
               { barcode: { contains: q } },
+              { batchCode: { contains: q } },
               { category: { contains: q } },
             ],
           }
@@ -83,6 +84,9 @@ export async function POST(req: Request) {
           category,
           sku,
           barcode: body.barcode ? String(body.barcode).trim() : null,
+          batchCode: body.batchCode ? String(body.batchCode).trim() : null,
+          mfgDate: body.mfgDate ? String(body.mfgDate).trim() : null,
+          expDate: body.expDate ? String(body.expDate).trim() : null,
           purchasePrice,
           sellingPrice,
           gstPercentage,
