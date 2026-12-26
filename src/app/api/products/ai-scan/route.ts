@@ -80,8 +80,17 @@ Return ONLY valid JSON with these exact keys:
   "description": "Short 1-line summary of product specs/contents"
 }`;
 
-      const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+      const models = [
+        'gemini-3.6-flash',
+        'gemini-3.5-flash',
+        'gemini-3.5-flash-lite',
+        'gemini-3.8-flash',
+        'gemini-3-flash-preview',
+        'gemini-flash-lite-latest',
+      ];
       for (const model of models) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 9000);
         try {
           const res = await fetch(
             `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
@@ -89,6 +98,7 @@ Return ONLY valid JSON with these exact keys:
             )}`,
             {
               method: 'POST',
+              signal: controller.signal,
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
                 contents: [{ parts: [{ text: prompt }, ...imageParts] }],
@@ -102,12 +112,17 @@ Return ONLY valid JSON with these exact keys:
 
           if (res.ok) {
             const data = await res.json();
-            const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            const parts: Array<{ text?: string; thought?: boolean }> =
+              data?.candidates?.[0]?.content?.parts || [];
+            const rawJson =
+              parts.find((p) => !p.thought && typeof p.text === 'string')?.text ||
+              parts[parts.length - 1]?.text;
             if (rawJson) {
               const parsed = parseGeminiJson(rawJson);
               const rawBarcode = String(parsed.barcode || '').replace(/\D/g, '');
               return NextResponse.json({
                 engine: 'Gemini Vision AI',
+                modelUsed: model,
                 hasAiKey: true,
                 fields: {
                   brand: String(parsed.brand || '').trim(),
@@ -132,6 +147,8 @@ Return ONLY valid JSON with these exact keys:
         } catch (e) {
           aiError = e instanceof Error ? e.message : 'Gemini request failed';
           console.warn(`Gemini Vision (${model}) fallback:`, e);
+        } finally {
+          clearTimeout(timer);
         }
       }
     }
