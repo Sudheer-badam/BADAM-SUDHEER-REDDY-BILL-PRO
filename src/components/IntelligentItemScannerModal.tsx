@@ -4,8 +4,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import QRCode from 'qrcode';
 import { Html5Qrcode } from 'html5-qrcode';
-import { createWorker } from 'tesseract.js';
-import { parseProductLabelText } from '@/lib/label-parser';
+import { createWorker, PSM } from 'tesseract.js';
+import { isValidBarcode, parseProductLabelText } from '@/lib/label-parser';
 import {
   X,
   Upload,
@@ -59,57 +59,85 @@ const EMPTY_FORM: IntelligentScannedProduct = {
   minStockAlert: 5,
 };
 
-async function preprocessImageForOcr(dataUrl: string): Promise<string> {
+async function loadHtmlImage(dataUrl: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
-    img.onload = () => {
-      const scale = img.width < 1200 ? 1200 / img.width : 1;
-      const width = Math.round(img.width * scale);
-      const height = Math.round(img.height * scale);
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        resolve(dataUrl);
-        return;
-      }
-      ctx.drawImage(img, 0, 0, width, height);
-      try {
-        const imageData = ctx.getImageData(0, 0, width, height);
-        const data = imageData.data;
-        let minLum = 255;
-        let maxLum = 0;
-        const lums = new Uint8Array(data.length / 4);
-        for (let i = 0, j = 0; i < data.length; i += 4, j++) {
-          const lum = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
-          lums[j] = lum;
-          if (lum < minLum) minLum = lum;
-          if (lum > maxLum) maxLum = lum;
-        }
-        const range = Math.max(20, maxLum - minLum);
-        for (let i = 0, j = 0; i < data.length; i += 4, j++) {
-          const stretched = Math.min(255, Math.max(0, Math.round(((lums[j] - minLum) * 255) / range)));
-          data[i] = stretched;
-          data[i + 1] = stretched;
-          data[i + 2] = stretched;
-        }
-        ctx.putImageData(imageData, 0, 0);
-        resolve(canvas.toDataURL('image/png'));
-      } catch {
-        resolve(dataUrl);
-      }
-    };
-    img.onerror = () => resolve(dataUrl);
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
     img.src = dataUrl;
   });
 }
 
-async function decodeBarcodeFromDataUrl(dataUrl: string): Promise<string> {
+/**
+ * Produces an upscaled, sharpened, local-contrast-boosted grayscale image
+ * so small batch codes, dates, and dark ink on translucent labels read crisply.
+ */
+async function preprocessImageForOcr(dataUrl: string): Promise<string> {
+  const img = await loadHtmlImage(dataUrl);
+  if (!img) return dataUrl;
+
+  const scale = img.width < 1500 ? 1500 / img.width : 1;
+  const width = Math.round(img.width * scale);
+  const height = Math.round(img.height * scale);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return dataUrl;
+
+  ctx.filter = 'grayscale(1) contrast(1.45) brightness(1.05)';
+  ctx.drawImage(img, 0, 0, width, height);
+  ctx.filter = 'none';
+
   try {
-    const res = await fetch(dataUrl);
-    const blob = await res.blob();
-    const file = new File([blob], 'label.jpg', { type: blob.type || 'image/jpeg' });
+    const imageData = ctx.getImageData(0, 0, width, height);
+    const data = imageData.data;
+    // Percentile-trimmed stretch (2nd to 98th percentile) avoids specular glare ruining contrast
+    const hist = new Uint32Array(256);
+    const lums = new Uint8Array(data.length / 4);
+    for (let i = 0, j = 0; i < data.length; i += 4, j++) {
+      const lum = data[i];
+      lums[j] = lum;
+      hist[lum]++;
+    }
+    const total = lums.length;
+    let acc = 0;
+    let low = 0;
+    let high = 255;
+    for (let v = 0; v < 256; v++) {
+      acc += hist[v];
+      if (acc >= total * 0.02) {
+        low = v;
+        break;
+      }
+    }
+    acc = 0;
+    for (let v = 255; v >= 0; v--) {
+      acc += hist[v];
+      if (acc >= total * 0.02) {
+        high = v;
+        break;
+      }
+    }
+    const range = Math.max(25, high - low);
+    for (let i = 0, j = 0; i < data.length; i += 4, j++) {
+      const norm = Math.min(255, Math.max(0, Math.round(((lums[j] - low) * 255) / range)));
+      data[i] = norm;
+      data[i + 1] = norm;
+      data[i + 2] = norm;
+    }
+    ctx.putImageData(imageData, 0, 0);
+    return canvas.toDataURL('image/png');
+  } catch {
+    return dataUrl;
+  }
+}
+
+async function scanCanvasWithHtml5Qrcode(canvas: HTMLCanvasElement): Promise<string> {
+  try {
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+    if (!blob) return '';
+    const file = new File([blob], 'crop.jpg', { type: 'image/jpeg' });
     const scanner = new Html5Qrcode('intelligent-scan-barcode-tmp', { verbose: false });
     try {
       const decoded = await scanner.scanFile(file, false);
@@ -118,12 +146,69 @@ async function decodeBarcodeFromDataUrl(dataUrl: string): Promise<string> {
       try {
         await scanner.clear();
       } catch {
-        // ignore clear failure
+        // ignore
       }
     }
   } catch {
     return '';
   }
+}
+
+async function decodeBarcodeFromDataUrl(dataUrl: string): Promise<string> {
+  const img = await loadHtmlImage(dataUrl);
+  if (!img) return '';
+
+  // 1. Hardware-accelerated BarcodeDetector when available (Chrome/Edge/Android)
+  const BarcodeDetectorCtor = (
+    window as unknown as {
+      BarcodeDetector?: new (opts?: { formats?: string[] }) => {
+        detect: (source: CanvasImageSource) => Promise<Array<{ rawValue?: string }>>;
+      };
+    }
+  ).BarcodeDetector;
+
+  if (BarcodeDetectorCtor) {
+    try {
+      const detector = new BarcodeDetectorCtor({
+        formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'],
+      });
+      const results = await detector.detect(img);
+      const valid = results.find((r) => r.rawValue && isValidBarcode(r.rawValue));
+      if (valid?.rawValue) return valid.rawValue.trim();
+    } catch {
+      // fall through to Html5Qrcode crops
+    }
+  }
+
+  // 2. Multi-region Html5Qrcode passes (full frame -> bottom half -> rotated 90 deg)
+  const regions: Array<{ sx: number; sy: number; sw: number; sh: number; rotate: boolean }> = [
+    { sx: 0, sy: 0, sw: img.width, sh: img.height, rotate: false },
+    { sx: 0, sy: Math.round(img.height * 0.45), sw: img.width, sh: Math.round(img.height * 0.55), rotate: false },
+    { sx: 0, sy: 0, sw: img.width, sh: img.height, rotate: true },
+  ];
+
+  for (const r of regions) {
+    const canvas = document.createElement('canvas');
+    canvas.width = r.rotate ? r.sh : r.sw;
+    canvas.height = r.rotate ? r.sw : r.sh;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) continue;
+
+    if (r.rotate) {
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.rotate(Math.PI / 2);
+      ctx.drawImage(img, r.sx, r.sy, r.sw, r.sh, -r.sw / 2, -r.sh / 2, r.sw, r.sh);
+    } else {
+      ctx.drawImage(img, r.sx, r.sy, r.sw, r.sh, 0, 0, r.sw, r.sh);
+    }
+
+    const decoded = await scanCanvasWithHtml5Qrcode(canvas);
+    if (decoded && isValidBarcode(decoded)) {
+      return decoded;
+    }
+  }
+
+  return '';
 }
 
 export function IntelligentItemScannerModal({
@@ -140,6 +225,7 @@ export function IntelligentItemScannerModal({
   const [remoteQrDataUrl, setRemoteQrDataUrl] = useState('');
   const lastRemoteShot1Ref = useRef('');
   const lastRemoteShot2Ref = useRef('');
+  const shot1ImageRef = useRef('');
   const pollBusyRef = useRef(false);
   const [shot1Image, setShot1Image] = useState('');
   const [shot2Image, setShot2Image] = useState('');
@@ -192,6 +278,7 @@ export function IntelligentItemScannerModal({
             const pData = await pRes.json();
             if (pData.hasShot1 && pData.shot1DataUrl && pData.shot1DataUrl !== lastRemoteShot1Ref.current) {
               lastRemoteShot1Ref.current = pData.shot1DataUrl;
+              shot1ImageRef.current = pData.shot1DataUrl;
               setShot1Image(pData.shot1DataUrl);
               await extractFieldsFromImage(pData.shot1DataUrl, 'shot1');
             }
@@ -225,6 +312,7 @@ export function IntelligentItemScannerModal({
       setRemoteQrDataUrl('');
       lastRemoteShot1Ref.current = '';
       lastRemoteShot2Ref.current = '';
+      shot1ImageRef.current = '';
       pollBusyRef.current = false;
       setShot1Image('');
       setShot2Image('');
@@ -249,8 +337,9 @@ export function IntelligentItemScannerModal({
     setCamError('');
 
     try {
+      const latestShot1 = shot1ImageRef.current || shot1Image;
       const imagesPayload =
-        targetShot === 'shot2' && shot1Image ? [shot1Image, dataUrl] : [dataUrl];
+        targetShot === 'shot2' && latestShot1 ? [latestShot1, dataUrl] : [dataUrl];
 
       let aiData: {
         engine?: string;
@@ -298,6 +387,8 @@ export function IntelligentItemScannerModal({
         aiData.needsClientOcr ||
         (!fields?.brand && !fields?.name && !fields?.batchCode && !fields?.sellingPrice);
 
+      let catalogMatched = false;
+
       if (shouldRunLocalFallback) {
         setScanProgress('Scanning barcode & reading label text...');
 
@@ -314,12 +405,14 @@ export function IntelligentItemScannerModal({
               }
             },
           });
-          const firstPass = await worker.recognize(enhancedUrl);
-          ocrCombinedText = firstPass.data.text || '';
+          await worker.setParameters({ tessedit_pageseg_mode: PSM.SPARSE_TEXT });
+          const sparsePass = await worker.recognize(enhancedUrl);
+          ocrCombinedText = sparsePass.data.text || '';
 
-          if (ocrCombinedText.trim().length < 25) {
-            const secondPass = await worker.recognize(dataUrl);
-            ocrCombinedText = `${ocrCombinedText}\n${secondPass.data.text || ''}`.trim();
+          if (ocrCombinedText.trim().length < 40) {
+            await worker.setParameters({ tessedit_pageseg_mode: PSM.AUTO });
+            const autoPass = await worker.recognize(dataUrl);
+            ocrCombinedText = `${ocrCombinedText}\n${autoPass.data.text || ''}`.trim();
           }
         } catch (ocrErr) {
           console.warn('Browser OCR warning:', ocrErr);
@@ -340,7 +433,7 @@ export function IntelligentItemScannerModal({
         }
 
         const parsedLocal = parseProductLabelText(ocrCombinedText);
-        if (detectedBarcode && !parsedLocal.barcode) {
+        if (detectedBarcode) {
           parsedLocal.barcode = detectedBarcode;
         }
         fields = {
@@ -360,15 +453,18 @@ export function IntelligentItemScannerModal({
         }
       }
 
-      if (fields?.barcode && (!fields.brand || !fields.name)) {
+      // Whenever a GS1-valid barcode is found and we aren't already using Gemini Vision AI,
+      // prefer verified catalog brand/name/category over noisy OCR line guesses.
+      if (fields?.barcode && engine !== 'Gemini Vision AI') {
         try {
           setScanProgress('Looking up barcode details online...');
           const bRes = await fetch(`/api/products/lookup-barcode?code=${encodeURIComponent(fields.barcode)}`);
           const bData = await bRes.json();
           if (bData?.found) {
-            if (!fields.brand && bData.brand) fields.brand = bData.brand;
-            if (!fields.name && bData.name) fields.name = bData.name;
-            if (bData.category && (!fields.category || fields.category === 'General')) {
+            catalogMatched = true;
+            if (bData.brand) fields.brand = bData.brand;
+            if (bData.name) fields.name = bData.name;
+            if (bData.category && bData.category !== 'General') {
               fields.category = bData.category;
             }
             engine = engine ? `${engine} + Online Catalog` : 'Online Catalog';
@@ -376,15 +472,16 @@ export function IntelligentItemScannerModal({
         } catch {
           // ignore barcode lookup error
         }
-      } else if (fields && (!fields.name || fields.name.length < 4) && fields.brand) {
+      } else if (fields && (!fields.name || fields.name.length < 4) && fields.brand && engine !== 'Gemini Vision AI') {
         try {
           const query = `${fields.brand} ${fields.name || ''}`.trim();
           const qRes = await fetch(`/api/products/lookup-barcode?q=${encodeURIComponent(query)}`);
           const qData = await qRes.json();
-          if (qData?.found) {
-            if (qData.brand) fields.brand = fields.brand || qData.brand;
+          if (qData?.found && qData.name?.toLowerCase().includes(fields.brand.toLowerCase())) {
+            catalogMatched = true;
+            if (qData.brand) fields.brand = qData.brand;
             if (qData.name) fields.name = qData.name;
-            if (qData.category && (!fields.category || fields.category === 'General')) {
+            if (qData.category && qData.category !== 'General') {
               fields.category = qData.category;
             }
             if (qData.barcode && !fields.barcode) fields.barcode = qData.barcode;
@@ -395,23 +492,22 @@ export function IntelligentItemScannerModal({
       }
 
       setForm((prev) => {
-        const isUnifiedVision = engine === 'Gemini Vision AI' && targetShot === 'shot2';
-        const mergedBrand =
-          targetShot === 'shot1' || isUnifiedVision
-            ? fields?.brand || prev.brand
-            : prev.brand || fields?.brand || '';
-        const mergedName =
-          targetShot === 'shot1' || isUnifiedVision
-            ? fields?.name || prev.name
-            : prev.name || fields?.name || '';
+        const preferIncomingIdentity =
+          targetShot === 'shot1' || engine === 'Gemini Vision AI' || catalogMatched;
+        const mergedBrand = preferIncomingIdentity
+          ? fields?.brand || prev.brand
+          : prev.brand || fields?.brand || '';
+        const mergedName = preferIncomingIdentity
+          ? fields?.name || prev.name
+          : prev.name || fields?.name || '';
         const mergedBarcode = fields?.barcode || prev.barcode || '';
         const mergedSku =
           prev.sku && !prev.sku.startsWith('PRD-')
             ? prev.sku
             : mergedBarcode ||
-              `${(mergedBrand || 'PRD').replace(/[^A-Z0-9]/gi, '').slice(0, 3).toUpperCase() || 'PRD'}-${Date.now()
-                .toString()
-                .slice(-5)}`;
+            `${(mergedBrand || 'PRD').replace(/[^A-Z0-9]/gi, '').slice(0, 3).toUpperCase() || 'PRD'}-${Date.now()
+              .toString()
+              .slice(-5)}`;
 
         return {
           ...prev,
@@ -456,8 +552,12 @@ export function IntelligentItemScannerModal({
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        if (currentShot === 'shot1') setShot1Image(reader.result);
-        else setShot2Image(reader.result);
+        if (currentShot === 'shot1') {
+          shot1ImageRef.current = reader.result;
+          setShot1Image(reader.result);
+        } else {
+          setShot2Image(reader.result);
+        }
         extractFieldsFromImage(reader.result, currentShot);
       }
     };
@@ -518,13 +618,12 @@ export function IntelligentItemScannerModal({
           <button
             type="button"
             onClick={() => setStep('shot1')}
-            className={`px-3 py-1.5 rounded-lg font-semibold border ${
-              step === 'shot1'
+            className={`px-3 py-1.5 rounded-lg font-semibold border ${step === 'shot1'
                 ? 'bg-indigo-600 text-white border-indigo-600'
                 : shot1Image
-                ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                : 'bg-slate-50 text-slate-600 border-slate-200'
-            }`}
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                  : 'bg-slate-50 text-slate-600 border-slate-200'
+              }`}
           >
             1. Front (Company &amp; Model)
           </button>
@@ -532,13 +631,12 @@ export function IntelligentItemScannerModal({
           <button
             type="button"
             onClick={() => setStep('shot2')}
-            className={`px-3 py-1.5 rounded-lg font-semibold border ${
-              step === 'shot2'
+            className={`px-3 py-1.5 rounded-lg font-semibold border ${step === 'shot2'
                 ? 'bg-indigo-600 text-white border-indigo-600'
                 : shot2Image
-                ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                : 'bg-slate-50 text-slate-600 border-slate-200'
-            }`}
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                  : 'bg-slate-50 text-slate-600 border-slate-200'
+              }`}
           >
             2. Back (Batch, Mfg, Exp &amp; Price)
           </button>
@@ -549,11 +647,10 @@ export function IntelligentItemScannerModal({
               setStep('review');
               setTimeout(() => stockInputRef.current?.focus(), 150);
             }}
-            className={`px-3 py-1.5 rounded-lg font-semibold border ${
-              step === 'review'
+            className={`px-3 py-1.5 rounded-lg font-semibold border ${step === 'review'
                 ? 'bg-emerald-600 text-white border-emerald-600'
                 : 'bg-slate-50 text-slate-600 border-slate-200'
-            }`}
+              }`}
           >
             3. Stock Qty &amp; Save
           </button>

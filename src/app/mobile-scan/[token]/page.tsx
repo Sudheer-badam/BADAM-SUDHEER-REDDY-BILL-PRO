@@ -20,7 +20,7 @@ async function compressImageFile(file: File): Promise<string> {
       const img = new Image();
       img.onerror = () => reject(new Error('Invalid image file'));
       img.onload = () => {
-        const maxSide = 1600;
+        const maxSide = 2048;
         let { width, height } = img;
         if (width > maxSide || height > maxSide) {
           if (width >= height) {
@@ -40,7 +40,7 @@ async function compressImageFile(file: File): Promise<string> {
           return;
         }
         ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', 0.86));
+        resolve(canvas.toDataURL('image/jpeg', 0.90));
       };
       img.src = String(reader.result);
     };

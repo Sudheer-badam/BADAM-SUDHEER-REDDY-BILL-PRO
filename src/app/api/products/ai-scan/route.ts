@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
-import { parseProductLabelText } from '@/lib/label-parser';
+import { isValidBarcode, parseProductLabelText } from '@/lib/label-parser';
 
 function parseGeminiJson(rawText: string) {
   const cleaned = rawText
@@ -51,17 +51,17 @@ export async function POST(req: Request) {
       });
 
       const prompt = `You are inspecting retail product photos (front and/or back label) for an Indian shop inventory system.
-Read all printed text, logos, variant names, net weight/volume, batch code, manufacturing date, expiry/best before date, MRP price, and barcode digits carefully across ALL provided images.
+Read ONLY what is actually visible across ALL provided images — do not guess or invent any unreadable batch codes, dates, prices, or barcode digits. Return empty string if a text field is not clearly readable.
 Return ONLY valid JSON with these exact keys:
 {
-  "brand": "Company or brand name e.g. Pears, Dabur, Cipla, Samsung (empty string if truly not visible)",
-  "name": "Full product name, variant and net size e.g. Pure & Gentle Body Wash Glow 250ml (empty string if truly not visible)",
+  "brand": "Company or brand name e.g. Pears, Dabur, Cipla, Samsung (empty string if not visible)",
+  "name": "Full product name, variant and net size e.g. Pure & Gentle Body Wash Glow 250ml (empty string if not visible)",
   "category": "One short category: Personal Care, Medicines, Groceries, Snacks, Beverages, Household, Fertilizers, Electronics, or General",
   "sellingPrice": number or null (MRP / retail price in INR, digits only),
-  "batchCode": "Batch No / Lot No (empty string if not visible)",
-  "mfgDate": "Manufacturing or packed date as printed e.g. 08/2026 or AUG 2026 (empty string if not visible)",
-  "expDate": "Expiry / Use Before / Best Before as printed e.g. 07/2028 or 24 Months from Mfg (empty string if not visible)",
-  "barcode": "Barcode digits if readable (empty string if not visible)",
+  "batchCode": "Batch No / Lot No (empty string if not clearly visible)",
+  "mfgDate": "Manufacturing or packed date as printed e.g. 08/2026 or AUG 2026 (empty string if not clearly visible)",
+  "expDate": "Expiry / Use Before / Best Before as printed e.g. 07/2028 or 24 Months from Mfg (empty string if not clearly visible)",
+  "barcode": "Barcode digits if clearly readable (empty string if not clearly readable)",
   "description": "Short 1-line summary of product specs/contents"
 }`;
 
@@ -79,7 +79,7 @@ Return ONLY valid JSON with these exact keys:
                 contents: [{ parts: [{ text: prompt }, ...imageParts] }],
                 generationConfig: {
                   responseMimeType: 'application/json',
-                  temperature: 0.1,
+                  temperature: 0,
                 },
               }),
             }
@@ -90,6 +90,7 @@ Return ONLY valid JSON with these exact keys:
             const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
             if (rawJson) {
               const parsed = parseGeminiJson(rawJson);
+              const rawBarcode = String(parsed.barcode || '').replace(/\D/g, '');
               return NextResponse.json({
                 engine: 'Gemini Vision AI',
                 hasAiKey: true,
@@ -104,7 +105,7 @@ Return ONLY valid JSON with these exact keys:
                   batchCode: String(parsed.batchCode || '').trim(),
                   mfgDate: String(parsed.mfgDate || '').trim(),
                   expDate: String(parsed.expDate || '').trim(),
-                  barcode: String(parsed.barcode || '').trim(),
+                  barcode: isValidBarcode(rawBarcode) ? rawBarcode : '',
                   description: String(parsed.description || '').trim(),
                 },
               });
