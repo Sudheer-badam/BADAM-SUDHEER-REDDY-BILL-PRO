@@ -59,6 +59,7 @@ model ShopSettings {
   defaultGstRate      Float    @default(18)
   taxInclusiveDefault Boolean  @default(false)
   upiId               String?
+  geminiApiKey        String?
   updatedAt           DateTime @updatedAt
 }
 

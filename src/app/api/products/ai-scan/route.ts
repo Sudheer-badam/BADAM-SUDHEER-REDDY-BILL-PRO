@@ -1,6 +1,16 @@
 import { NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
 import { getSessionUser } from '@/lib/auth';
 import { parseProductLabelText } from '@/lib/label-parser';
+
+function parseGeminiJson(rawText: string) {
+  const cleaned = rawText
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/```\s*$/i, '')
+    .trim();
+  return JSON.parse(cleaned);
+}
 
 export async function POST(req: Request) {
   const user = await getSessionUser();
@@ -8,80 +18,101 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const imageBase64 = typeof body.imageBase64 === 'string' ? body.imageBase64 : '';
+    const shopId = typeof body.shopId === 'string' ? body.shopId.trim() : '';
+    const singleImage = typeof body.imageBase64 === 'string' ? body.imageBase64 : '';
+    const imageList: string[] = Array.isArray(body.images)
+      ? body.images.filter((v: unknown): v is string => typeof v === 'string' && v.length > 20)
+      : singleImage
+      ? [singleImage]
+      : [];
     const ocrText = typeof body.ocrText === 'string' ? body.ocrText : '';
 
-    const geminiKey = process.env.GEMINI_API_KEY?.trim();
+    let geminiKey = process.env.GEMINI_API_KEY?.trim() || '';
+    if (!geminiKey) {
+      const shopSetting = await prisma.shopSettings.findFirst({
+        where: {
+          geminiApiKey: { not: null },
+          shop: {
+            ownerId: user.id,
+            ...(shopId ? { id: shopId } : {}),
+          },
+        },
+        select: { geminiApiKey: true },
+      });
+      geminiKey = shopSetting?.geminiApiKey?.trim() || '';
+    }
 
-    if (geminiKey && imageBase64) {
-      try {
-        const cleanBase64 = imageBase64.includes(',') ? imageBase64.split(',')[1] : imageBase64;
-        const mimeMatch = imageBase64.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
+    if (geminiKey && imageList.length > 0) {
+      const imageParts = imageList.slice(0, 2).map((img) => {
+        const cleanBase64 = img.includes(',') ? img.split(',')[1] : img;
+        const mimeMatch = img.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
         const mimeType = mimeMatch?.[1] || 'image/jpeg';
+        return { inline_data: { mime_type: mimeType, data: cleanBase64 } };
+      });
 
-        const prompt = `Extract product packaging details from this image and return ONLY valid JSON with these exact keys:
+      const prompt = `You are inspecting retail product photos (front and/or back label) for an Indian shop inventory system.
+Read all printed text, logos, variant names, net weight/volume, batch code, manufacturing date, expiry/best before date, MRP price, and barcode digits carefully across ALL provided images.
+Return ONLY valid JSON with these exact keys:
 {
-  "brand": "Company or brand name (empty string if not visible)",
-  "name": "Product name and model/pack size (empty string if not visible)",
-  "category": "Short category like Medicines, Groceries, Electronics, Fertilizers, Personal Care, or General",
+  "brand": "Company or brand name e.g. Pears, Dabur, Cipla, Samsung (empty string if truly not visible)",
+  "name": "Full product name, variant and net size e.g. Pure & Gentle Body Wash Glow 250ml (empty string if truly not visible)",
+  "category": "One short category: Personal Care, Medicines, Groceries, Snacks, Beverages, Household, Fertilizers, Electronics, or General",
   "sellingPrice": number or null (MRP / retail price in INR, digits only),
   "batchCode": "Batch No / Lot No (empty string if not visible)",
-  "mfgDate": "Manufacturing date as printed e.g. 08/2026 or 2026-08-12 (empty string if not visible)",
-  "expDate": "Expiry / Best Before date as printed e.g. 07/2028 or 2028-07-11 (empty string if not visible)",
-  "barcode": "Barcode digits if visible (empty string if not visible)",
+  "mfgDate": "Manufacturing or packed date as printed e.g. 08/2026 or AUG 2026 (empty string if not visible)",
+  "expDate": "Expiry / Use Before / Best Before as printed e.g. 07/2028 or 24 Months from Mfg (empty string if not visible)",
+  "barcode": "Barcode digits if readable (empty string if not visible)",
   "description": "Short 1-line summary of product specs/contents"
 }`;
 
-        const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
-            geminiKey
-          )}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [
-                {
-                  parts: [
-                    { text: prompt },
-                    { inline_data: { mime_type: mimeType, data: cleanBase64 } },
-                  ],
+      const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+      for (const model of models) {
+        try {
+          const res = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
+              geminiKey
+            )}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: prompt }, ...imageParts] }],
+                generationConfig: {
+                  responseMimeType: 'application/json',
+                  temperature: 0.1,
                 },
-              ],
-              generationConfig: {
-                responseMimeType: 'application/json',
-                temperature: 0.1,
-              },
-            }),
-          }
-        );
+              }),
+            }
+          );
 
-        if (res.ok) {
-          const data = await res.json();
-          const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (rawJson) {
-            const parsed = JSON.parse(rawJson);
-            return NextResponse.json({
-              engine: 'Gemini Vision AI',
-              fields: {
-                brand: String(parsed.brand || '').trim(),
-                name: String(parsed.name || '').trim(),
-                category: String(parsed.category || 'General').trim(),
-                sellingPrice:
-                  typeof parsed.sellingPrice === 'number' && parsed.sellingPrice > 0
-                    ? parsed.sellingPrice
-                    : null,
-                batchCode: String(parsed.batchCode || '').trim(),
-                mfgDate: String(parsed.mfgDate || '').trim(),
-                expDate: String(parsed.expDate || '').trim(),
-                barcode: String(parsed.barcode || '').trim(),
-                description: String(parsed.description || '').trim(),
-              },
-            });
+          if (res.ok) {
+            const data = await res.json();
+            const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (rawJson) {
+              const parsed = parseGeminiJson(rawJson);
+              return NextResponse.json({
+                engine: 'Gemini Vision AI',
+                hasAiKey: true,
+                fields: {
+                  brand: String(parsed.brand || '').trim(),
+                  name: String(parsed.name || '').trim(),
+                  category: String(parsed.category || 'General').trim(),
+                  sellingPrice:
+                    typeof parsed.sellingPrice === 'number' && parsed.sellingPrice > 0
+                      ? parsed.sellingPrice
+                      : null,
+                  batchCode: String(parsed.batchCode || '').trim(),
+                  mfgDate: String(parsed.mfgDate || '').trim(),
+                  expDate: String(parsed.expDate || '').trim(),
+                  barcode: String(parsed.barcode || '').trim(),
+                  description: String(parsed.description || '').trim(),
+                },
+              });
+            }
           }
+        } catch (e) {
+          console.warn(`Gemini Vision (${model}) fallback:`, e);
         }
-      } catch (e) {
-        console.warn('Gemini Vision scan fallback to OCR:', e);
       }
     }
 
@@ -89,12 +120,14 @@ export async function POST(req: Request) {
       const fields = parseProductLabelText(ocrText);
       return NextResponse.json({
         engine: 'Smart Label OCR',
+        hasAiKey: Boolean(geminiKey),
         fields,
       });
     }
 
     return NextResponse.json({
       engine: 'none',
+      hasAiKey: Boolean(geminiKey),
       needsClientOcr: true,
       fields: parseProductLabelText(''),
     });

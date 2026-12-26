@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import QRCode from 'qrcode';
+import { Html5Qrcode } from 'html5-qrcode';
 import { createWorker } from 'tesseract.js';
 import { parseProductLabelText } from '@/lib/label-parser';
 import {
@@ -10,6 +12,7 @@ import {
   Sparkles,
   Loader2,
   CheckCircle2,
+  AlertTriangle,
   RotateCcw,
   ArrowRight,
   Smartphone,
@@ -59,6 +62,73 @@ const EMPTY_FORM: IntelligentScannedProduct = {
   minStockAlert: 5,
 };
 
+async function preprocessImageForOcr(dataUrl: string): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = img.width < 1200 ? 1200 / img.width : 1;
+      const width = Math.round(img.width * scale);
+      const height = Math.round(img.height * scale);
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(dataUrl);
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      try {
+        const imageData = ctx.getImageData(0, 0, width, height);
+        const data = imageData.data;
+        let minLum = 255;
+        let maxLum = 0;
+        const lums = new Uint8Array(data.length / 4);
+        for (let i = 0, j = 0; i < data.length; i += 4, j++) {
+          const lum = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+          lums[j] = lum;
+          if (lum < minLum) minLum = lum;
+          if (lum > maxLum) maxLum = lum;
+        }
+        const range = Math.max(20, maxLum - minLum);
+        for (let i = 0, j = 0; i < data.length; i += 4, j++) {
+          const stretched = Math.min(255, Math.max(0, Math.round(((lums[j] - minLum) * 255) / range)));
+          data[i] = stretched;
+          data[i + 1] = stretched;
+          data[i + 2] = stretched;
+        }
+        ctx.putImageData(imageData, 0, 0);
+        resolve(canvas.toDataURL('image/png'));
+      } catch {
+        resolve(dataUrl);
+      }
+    };
+    img.onerror = () => resolve(dataUrl);
+    img.src = dataUrl;
+  });
+}
+
+async function decodeBarcodeFromDataUrl(dataUrl: string): Promise<string> {
+  try {
+    const res = await fetch(dataUrl);
+    const blob = await res.blob();
+    const file = new File([blob], 'label.jpg', { type: blob.type || 'image/jpeg' });
+    const scanner = new Html5Qrcode('intelligent-scan-barcode-tmp', { verbose: false });
+    try {
+      const decoded = await scanner.scanFile(file, false);
+      return decoded.trim();
+    } finally {
+      try {
+        await scanner.clear();
+      } catch {
+        // ignore clear failure
+      }
+    }
+  } catch {
+    return '';
+  }
+}
+
 export function IntelligentItemScannerModal({
   open,
   shopId,
@@ -82,6 +152,8 @@ export function IntelligentItemScannerModal({
   const [scanning, setScanning] = useState(false);
   const [scanProgress, setScanProgress] = useState('');
   const [engineUsed, setEngineUsed] = useState('');
+  const [hasAiKey, setHasAiKey] = useState(true);
+  const [rawOcrText, setRawOcrText] = useState('');
   const [camError, setCamError] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
@@ -173,6 +245,8 @@ export function IntelligentItemScannerModal({
       setShot1Image('');
       setShot2Image('');
       setScanProgress('');
+      setHasAiKey(true);
+      setRawOcrText('');
       setCamError('');
       setSaveError('');
       setEngineUsed('');
@@ -188,34 +262,118 @@ export function IntelligentItemScannerModal({
         : 'Scanning Shot 2 (Batch, Mfg Date, Exp Date & Price)...'
     );
     setSaveError('');
+    setCamError('');
 
     try {
-      const aiRes = await fetch('/api/products/ai-scan', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageBase64: dataUrl }),
-      });
-      const aiData = await aiRes.json();
+      const imagesPayload =
+        targetShot === 'shot2' && shot1Image ? [shot1Image, dataUrl] : [dataUrl];
 
-      let fields = aiData?.fields;
-      let engine = aiData?.engine || '';
+      let aiData: {
+        engine?: string;
+        hasAiKey?: boolean;
+        needsClientOcr?: boolean;
+        fields?: {
+          brand?: string;
+          name?: string;
+          category?: string;
+          sellingPrice?: number | null;
+          batchCode?: string;
+          mfgDate?: string;
+          expDate?: string;
+          barcode?: string;
+          description?: string;
+        };
+      } | null = null;
 
-      if (aiData?.needsClientOcr) {
-        setScanProgress('Reading text from photo (OCR)...');
-        const worker = await createWorker('eng', 1, {
-          logger: (m) => {
-            if (m.status === 'recognizing text') {
-              setScanProgress(`Scanning label text: ${Math.round(m.progress * 100)}%`);
-            }
-          },
+      try {
+        const aiRes = await fetch('/api/products/ai-scan', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            shopId,
+            imageBase64: dataUrl,
+            images: imagesPayload,
+          }),
         });
-        const {
-          data: { text },
-        } = await worker.recognize(dataUrl);
-        await worker.terminate();
+        if (aiRes.ok) {
+          aiData = await aiRes.json();
+        }
+      } catch {
+        aiData = null;
+      }
 
-        fields = parseProductLabelText(text);
-        engine = 'Smart Label OCR';
+      if (typeof aiData?.hasAiKey === 'boolean') {
+        setHasAiKey(aiData.hasAiKey);
+      }
+
+      let fields = aiData?.fields ? { ...aiData.fields } : undefined;
+      let engine = aiData?.engine && aiData.engine !== 'none' ? aiData.engine : '';
+
+      const shouldRunLocalFallback =
+        !aiData ||
+        aiData.needsClientOcr ||
+        (!fields?.brand && !fields?.name && !fields?.batchCode && !fields?.sellingPrice);
+
+      if (shouldRunLocalFallback) {
+        setScanProgress('Scanning barcode & reading label text...');
+
+        const detectedBarcode = await decodeBarcodeFromDataUrl(dataUrl);
+        let ocrCombinedText = '';
+        let worker: Awaited<ReturnType<typeof createWorker>> | null = null;
+
+        try {
+          const enhancedUrl = await preprocessImageForOcr(dataUrl);
+          worker = await createWorker('eng', 1, {
+            logger: (m) => {
+              if (m.status === 'recognizing text') {
+                setScanProgress(`Reading label text: ${Math.round(m.progress * 100)}%`);
+              }
+            },
+          });
+          const firstPass = await worker.recognize(enhancedUrl);
+          ocrCombinedText = firstPass.data.text || '';
+
+          if (ocrCombinedText.trim().length < 25) {
+            const secondPass = await worker.recognize(dataUrl);
+            ocrCombinedText = `${ocrCombinedText}\n${secondPass.data.text || ''}`.trim();
+          }
+        } catch (ocrErr) {
+          console.warn('Browser OCR warning:', ocrErr);
+        } finally {
+          if (worker) {
+            try {
+              await worker.terminate();
+            } catch {
+              // ignore terminate error
+            }
+          }
+        }
+
+        if (ocrCombinedText.trim()) {
+          setRawOcrText((prev) =>
+            prev ? `${prev}\n--- Shot ${targetShot === 'shot1' ? '1' : '2'} ---\n${ocrCombinedText.trim()}` : ocrCombinedText.trim()
+          );
+        }
+
+        const parsedLocal = parseProductLabelText(ocrCombinedText);
+        if (detectedBarcode && !parsedLocal.barcode) {
+          parsedLocal.barcode = detectedBarcode;
+        }
+        fields = {
+          brand: fields?.brand || parsedLocal.brand,
+          name: fields?.name || parsedLocal.name,
+          category:
+            fields?.category && fields.category !== 'General' ? fields.category : parsedLocal.category,
+          sellingPrice: fields?.sellingPrice || parsedLocal.sellingPrice,
+          batchCode: fields?.batchCode || parsedLocal.batchCode,
+          mfgDate: fields?.mfgDate || parsedLocal.mfgDate,
+          expDate: fields?.expDate || parsedLocal.expDate,
+          barcode: fields?.barcode || parsedLocal.barcode,
+          description: fields?.description || parsedLocal.description,
+        };
+        if (!engine) {
+          engine = detectedBarcode ? 'Barcode + Label OCR' : 'Smart Label OCR';
+        }
       }
 
       if (fields?.barcode && (!fields.brand || !fields.name)) {
@@ -226,27 +384,50 @@ export function IntelligentItemScannerModal({
           if (bData?.found) {
             if (!fields.brand && bData.brand) fields.brand = bData.brand;
             if (!fields.name && bData.name) fields.name = bData.name;
-            if (bData.category) fields.category = bData.category;
+            if (bData.category && (!fields.category || fields.category === 'General')) {
+              fields.category = bData.category;
+            }
+            engine = engine ? `${engine} + Online Catalog` : 'Online Catalog';
           }
         } catch {
           // ignore barcode lookup error
         }
+      } else if (fields && (!fields.name || fields.name.length < 4) && fields.brand) {
+        try {
+          const query = `${fields.brand} ${fields.name || ''}`.trim();
+          const qRes = await fetch(`/api/products/lookup-barcode?q=${encodeURIComponent(query)}`);
+          const qData = await qRes.json();
+          if (qData?.found) {
+            if (qData.brand) fields.brand = fields.brand || qData.brand;
+            if (qData.name) fields.name = qData.name;
+            if (qData.category && (!fields.category || fields.category === 'General')) {
+              fields.category = qData.category;
+            }
+            if (qData.barcode && !fields.barcode) fields.barcode = qData.barcode;
+          }
+        } catch {
+          // ignore query lookup error
+        }
       }
 
       setForm((prev) => {
+        const isUnifiedVision = engine === 'Gemini Vision AI' && targetShot === 'shot2';
         const mergedBrand =
-          targetShot === 'shot1'
+          targetShot === 'shot1' || isUnifiedVision
             ? fields?.brand || prev.brand
             : prev.brand || fields?.brand || '';
         const mergedName =
-          targetShot === 'shot1'
+          targetShot === 'shot1' || isUnifiedVision
             ? fields?.name || prev.name
             : prev.name || fields?.name || '';
         const mergedBarcode = fields?.barcode || prev.barcode || '';
         const mergedSku =
-          prev.sku ||
-          mergedBarcode ||
-          `${(mergedBrand || 'PRD').slice(0, 3).toUpperCase()}-${Date.now().toString().slice(-5)}`;
+          prev.sku && !prev.sku.startsWith('PRD-')
+            ? prev.sku
+            : mergedBarcode ||
+              `${(mergedBrand || 'PRD').replace(/[^A-Z0-9]/gi, '').slice(0, 3).toUpperCase() || 'PRD'}-${Date.now()
+                .toString()
+                .slice(-5)}`;
 
         return {
           ...prev,
@@ -263,7 +444,7 @@ export function IntelligentItemScannerModal({
           expDate: fields?.expDate || prev.expDate,
           barcode: mergedBarcode,
           sku: mergedSku,
-          description: prev.description || fields?.description || '',
+          description: fields?.description || prev.description || '',
         };
       });
 
@@ -331,6 +512,7 @@ export function IntelligentItemScannerModal({
 
   return (
     <div className="fixed inset-0 bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50 print:hidden">
+      <div id="intelligent-scan-barcode-tmp" className="hidden" />
       <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-slate-200">
         {/* Header */}
         <div className="sticky top-0 z-10 bg-gradient-to-r from-slate-950 via-indigo-950 to-blue-950 text-white px-5 py-4 flex items-center justify-between">
@@ -504,30 +686,79 @@ export function IntelligentItemScannerModal({
 
           {step === 'review' && (
             <form onSubmit={handleDirectSave} className="space-y-4">
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex flex-wrap items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 font-semibold">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  Scanned ({engineUsed || '2-Shot Camera'}) — Verify &amp; enter Stock Quantity
-                </span>
-                <div className="flex gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setStep('shot1')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-700 hover:bg-emerald-100 font-medium"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    Retake Shot 1
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setStep('shot2')}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-700 hover:bg-emerald-100 font-medium"
-                  >
-                    <RotateCcw className="w-3 h-3" />
-                    Retake Shot 2
-                  </button>
+              {Boolean(form.brand || form.name || form.batchCode || form.sellingPrice > 0) ? (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex flex-wrap items-center justify-between gap-2">
+                  <span className="flex items-center gap-1.5 font-semibold">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                    Scanned ({engineUsed || '2-Shot Camera'}) — Verify &amp; enter Stock Quantity
+                  </span>
+                  <div className="flex gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setStep('shot1')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-700 hover:bg-emerald-100 font-medium"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      Retake Shot 1
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStep('shot2')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-700 hover:bg-emerald-100 font-medium"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      Retake Shot 2
+                    </button>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="flex items-center gap-1.5 font-semibold">
+                      <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                      Could not auto-read stylized bottle text cleanly ({engineUsed || 'OCR'}).
+                    </span>
+                    <div className="flex gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => setStep('shot1')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 font-medium"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        Retake Shot 1
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStep('shot2')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 font-medium"
+                      >
+                        <RotateCcw className="w-3 h-3" />
+                        Retake Shot 2
+                      </button>
+                    </div>
+                  </div>
+                  {!hasAiKey && shopId && (
+                    <p>
+                      For automatic AI photo reading of bottles/labels (Company, Batch, Mfg, Exp &amp; MRP), add a free Gemini API key in{' '}
+                      <Link href={`/shops/${shopId}`} onClick={onClose} className="font-bold underline text-indigo-700">
+                        Shop Settings
+                      </Link>
+                      .
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {rawOcrText && (
+                <details className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+                  <summary className="cursor-pointer font-medium text-slate-700">
+                    View raw text detected from photos
+                  </summary>
+                  <pre className="mt-2 whitespace-pre-wrap text-[11px] font-mono text-slate-700 max-h-28 overflow-y-auto">
+                    {rawOcrText}
+                  </pre>
+                </details>
+              )}
 
               {(shot1Image || shot2Image) && (
                 <div className="flex gap-3">

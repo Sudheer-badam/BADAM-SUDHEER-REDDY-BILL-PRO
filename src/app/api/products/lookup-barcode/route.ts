@@ -90,12 +90,59 @@ async function tryUpcItemDb(code: string): Promise<BarcodeLookupResult | null> {
   }
 }
 
+async function tryOpenFactsSearch(domain: string, sourceLabel: string, query: string): Promise<BarcodeLookupResult | null> {
+  try {
+    const res = await fetchWithTimeout(
+      `https://${domain}/cgi/search.pl?search_terms=${encodeURIComponent(query)}&search_simple=1&action=process&json=1&page_size=5`
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    const products = Array.isArray(data?.products) ? data.products : [];
+    const match = products.find(
+      (p: Record<string, unknown>) =>
+        (p.product_name || p.product_name_en) && (p.brands || p.categories)
+    ) || products[0];
+    if (!match) return null;
+
+    const name = String(match.product_name || match.product_name_en || match.generic_name || '').trim();
+    const brand = String(match.brands || '').split(',')[0].trim();
+    const rawCat = String(match.categories || '').split(',')[0].trim();
+    const category = rawCat ? rawCat.replace(/^[a-z]{2}:/, '') : 'General';
+    const qty = match.quantity ? ` (${String(match.quantity).trim()})` : '';
+    if (!name && !brand) return null;
+
+    return {
+      found: true,
+      source: sourceLabel,
+      barcode: String(match.code || ''),
+      brand: brand || '',
+      name: `${name}${qty}`.trim(),
+      category,
+      description: String(match.generic_name || ''),
+    };
+  } catch {
+    return null;
+  }
+}
+
 export async function GET(req: Request) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const { searchParams } = new URL(req.url);
   const code = (searchParams.get('code') ?? '').trim();
+  const q = (searchParams.get('q') ?? '').trim();
+
+  if (!code && q.length >= 3) {
+    const queryResult =
+      (await tryOpenFactsSearch('in.openfoodfacts.org', 'Open Food Facts (India)', q)) ||
+      (await tryOpenFactsSearch('world.openbeautyfacts.org', 'Open Beauty Facts', q)) ||
+      (await tryOpenFactsSearch('world.openfoodfacts.org', 'Open Food Facts', q));
+    if (queryResult) {
+      return NextResponse.json(queryResult);
+    }
+    return NextResponse.json({ found: false, message: 'No product match for text query.' });
+  }
 
   if (!code) {
     return NextResponse.json({ error: 'Barcode code is required.' }, { status: 400 });

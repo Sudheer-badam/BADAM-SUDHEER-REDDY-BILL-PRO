@@ -20,7 +20,19 @@ export async function GET(
   });
 
   if (!shop) return NextResponse.json({ error: 'Shop not found' }, { status: 404 });
-  return NextResponse.json({ shop });
+
+  const safeShop = {
+    ...shop,
+    settings: shop.settings
+      ? {
+          ...shop.settings,
+          geminiApiKey: shop.settings.geminiApiKey ? 'CONFIGURED' : null,
+          hasGeminiKey: Boolean(shop.settings.geminiApiKey),
+        }
+      : null,
+  };
+
+  return NextResponse.json({ shop: safeShop });
 }
 
 export async function PATCH(
@@ -68,8 +80,14 @@ export async function PATCH(
       body.receiptPrefix !== undefined ||
       body.defaultGstRate !== undefined ||
       body.taxInclusiveDefault !== undefined ||
-      body.upiId !== undefined
+      body.upiId !== undefined ||
+      body.geminiApiKey !== undefined
     ) {
+      const cleanedGeminiKey =
+        typeof body.geminiApiKey === 'string' && body.geminiApiKey !== 'CONFIGURED'
+          ? body.geminiApiKey.trim() || null
+          : undefined;
+
       await prisma.shopSettings.upsert({
         where: { shopId },
         update: {
@@ -79,6 +97,7 @@ export async function PATCH(
             ? { taxInclusiveDefault: Boolean(body.taxInclusiveDefault) }
             : {}),
           ...(body.upiId !== undefined ? { upiId: body.upiId ? String(body.upiId).trim() : null } : {}),
+          ...(cleanedGeminiKey !== undefined ? { geminiApiKey: cleanedGeminiKey } : {}),
         },
         create: {
           shopId,
@@ -86,6 +105,7 @@ export async function PATCH(
           defaultGstRate: body.defaultGstRate !== undefined ? Number(body.defaultGstRate) : 18,
           taxInclusiveDefault: Boolean(body.taxInclusiveDefault),
           upiId: body.upiId ? String(body.upiId).trim() : null,
+          ...(cleanedGeminiKey !== undefined ? { geminiApiKey: cleanedGeminiKey } : {}),
         },
       });
     }
@@ -107,7 +127,20 @@ export async function PATCH(
       include: { settings: true, signature: true },
     });
 
-    return NextResponse.json({ shop: finalShop ?? updated });
+    const safeFinal = finalShop
+      ? {
+          ...finalShop,
+          settings: finalShop.settings
+            ? {
+                ...finalShop.settings,
+                geminiApiKey: finalShop.settings.geminiApiKey ? 'CONFIGURED' : null,
+                hasGeminiKey: Boolean(finalShop.settings.geminiApiKey),
+              }
+            : null,
+        }
+      : updated;
+
+    return NextResponse.json({ shop: safeFinal });
   } catch (err) {
     console.error('Update shop error:', err);
     return NextResponse.json({ error: 'Failed to update shop.' }, { status: 500 });
