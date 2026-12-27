@@ -150,3 +150,23 @@ textarea:focus {
     break-after: avoid !important;
   }
 }
+
+@keyframes splitFlapTick {
+  0% {
+    transform: perspective(180px) rotateX(-80deg);
+    filter: brightness(1.35);
+  }
+  60% {
+    transform: perspective(180px) rotateX(10deg);
+  }
+  100% {
+    transform: perspective(180px) rotateX(0deg);
+    filter: brightness(1);
+  }
+}
+
+.animate-split-flap {
+  animation: splitFlapTick 0.38s cubic-bezier(0.2, 0.85, 0.35, 1) forwards;
+  transform-origin: center center;
+  display: inline-block;
+}
