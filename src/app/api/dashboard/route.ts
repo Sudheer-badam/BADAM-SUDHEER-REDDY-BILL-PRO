@@ -45,6 +45,29 @@ export async function GET() {
       }),
     ]);
 
+  const shopTotals = new Map<string, { stockValue: number; totalUnits: number }>();
+  for (const p of productsWithInventory) {
+    const qty = Math.max(0, p.inventory?.quantity ?? 0);
+    const val = qty * Number(p.sellingPrice || 0);
+    const prev = shopTotals.get(p.shopId) ?? { stockValue: 0, totalUnits: 0 };
+    shopTotals.set(p.shopId, {
+      stockValue: prev.stockValue + val,
+      totalUnits: prev.totalUnits + qty,
+    });
+  }
+
+  let totalStockValue = 0;
+  const enrichedShops = shops.map((s) => {
+    const totals = shopTotals.get(s.id) ?? { stockValue: 0, totalUnits: 0 };
+    const rounded = Math.round(totals.stockValue * 100) / 100;
+    totalStockValue += rounded;
+    return {
+      ...s,
+      stockValue: rounded,
+      totalUnits: totals.totalUnits,
+    };
+  });
+
   const lowStockProducts = productsWithInventory
     .filter((p) => (p.inventory?.quantity ?? 0) <= p.minStockAlert)
     .map((p) => ({
@@ -65,9 +88,10 @@ export async function GET() {
       totalReceipts,
       todaySales: todayReceipts._sum.grandTotal ?? 0,
       totalProducts,
+      totalStockValue: Math.round(totalStockValue * 100) / 100,
       lowStockCount: lowStockProducts.length,
     },
-    shops,
+    shops: enrichedShops,
     recentReceipts,
     lowStockProducts,
   });

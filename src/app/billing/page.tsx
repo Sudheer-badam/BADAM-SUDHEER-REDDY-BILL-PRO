@@ -5,6 +5,7 @@ import { AppShell } from '@/components/AppShell';
 import { IndiaAddressPicker, AddressValue } from '@/components/IndiaAddressPicker';
 import { A4Receipt, ReceiptData } from '@/components/A4Receipt';
 import { BarcodeScannerModal } from '@/components/BarcodeScannerModal';
+import { notifyStockChanged } from '@/components/LiveStockMiniScreen';
 import { calculateBill } from '@/lib/gst';
 import { Search, Plus, Trash2, Printer, Download, Eye, CheckCircle2, Loader2, Camera, Keyboard, CreditCard, QrCode } from 'lucide-react';
 import QRCode from 'qrcode';
@@ -247,6 +248,7 @@ export default function BillingPage() {
         setSavedReceipt(data.receipt);
         setPreviewMode(false);
         setIdempotencyKey(crypto.randomUUID());
+        notifyStockChanged();
         // Refresh products stock
         fetch(`/api/products?shopId=${shopId}`)
           .then((r) => r.json())

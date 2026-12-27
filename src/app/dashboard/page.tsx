@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '@/components/AppShell';
+import { STOCK_UPDATED_EVENT } from '@/components/LiveStockMiniScreen';
 import {
   Store,
   PlusCircle,
@@ -24,6 +25,7 @@ interface DashboardData {
     totalReceipts: number;
     todaySales: number;
     totalProducts: number;
+    totalStockValue?: number;
     lowStockCount: number;
   };
   shops: Array<{
@@ -34,6 +36,8 @@ interface DashboardData {
     district: string;
     state: string;
     phone: string;
+    stockValue?: number;
+    totalUnits?: number;
     _count: { products: number; customers: number; receipts: number };
   }>;
   recentReceipts: Array<{
@@ -61,18 +65,23 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch('/api/dashboard')
-      .then((res) => {
-        if (res.status === 401) {
-          router.push('/login');
-          return null;
-        }
-        return res.json();
-      })
-      .then((d) => {
-        if (d) setData(d);
-      })
-      .finally(() => setLoading(false));
+    const loadDashboard = () => {
+      fetch('/api/dashboard')
+        .then((res) => {
+          if (res.status === 401) {
+            router.push('/login');
+            return null;
+          }
+          return res.json();
+        })
+        .then((d) => {
+          if (d) setData(d);
+        })
+        .finally(() => setLoading(false));
+    };
+    loadDashboard();
+    window.addEventListener(STOCK_UPDATED_EVENT, loadDashboard);
+    return () => window.removeEventListener(STOCK_UPDATED_EVENT, loadDashboard);
   }, [router]);
 
   if (loading || !data) {
@@ -115,7 +124,7 @@ export default function DashboardPage() {
         </div>
 
         {/* KPI Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
           <StatCard icon={Store} label="Registered Shops" value={String(data.stats.totalShops)} color="blue" />
           <StatCard icon={Receipt} label="Total Receipts" value={String(data.stats.totalReceipts)} color="emerald" />
           <StatCard
@@ -125,6 +134,12 @@ export default function DashboardPage() {
             color="indigo"
           />
           <StatCard icon={Package} label="Total Products" value={String(data.stats.totalProducts)} color="amber" />
+          <StatCard
+            icon={IndianRupee}
+            label="Total Stock Value"
+            value={`₹${(data.stats.totalStockValue ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+            color="emerald"
+          />
           <StatCard
             icon={AlertTriangle}
             label="Low-Stock Alerts"
@@ -188,10 +203,13 @@ export default function DashboardPage() {
                       </div>
                       <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" />
                     </div>
-                    <div className="mt-2 flex gap-4 text-xs text-slate-600">
+                    <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
                       <span>{shop._count.products} Products</span>
                       <span>{shop._count.customers} Customers</span>
                       <span>{shop._count.receipts} Receipts</span>
+                      <span className="font-semibold text-emerald-700">
+                        Stock Price: ₹{(shop.stockValue ?? 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </span>
                     </div>
                   </Link>
                 ))}

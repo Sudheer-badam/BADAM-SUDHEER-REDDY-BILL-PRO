@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { AppShell } from '@/components/AppShell';
 import { BarcodeScannerModal } from '@/components/BarcodeScannerModal';
+import { notifyStockChanged } from '@/components/LiveStockMiniScreen';
 import {
   IntelligentItemScannerModal,
   IntelligentScannedProduct,
@@ -90,7 +91,10 @@ export default function ProductsPage() {
   async function handleDelete(p: Product) {
     if (!confirm(`Delete "${p.brand} ${p.name}"?`)) return;
     const res = await fetch(`/api/products/${p.id}`, { method: 'DELETE' });
-    if (res.ok) fetchProducts();
+    if (res.ok) {
+      fetchProducts();
+      notifyStockChanged();
+    }
   }
 
   function startEdit(p: Product) {
@@ -250,6 +254,7 @@ export default function ProductsPage() {
         setMfgDate('');
         setExpDate('');
         fetchProducts();
+        notifyStockChanged();
       }
     } catch {
       setError('Network error');

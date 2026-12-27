@@ -23,6 +23,7 @@ import {
 import { getAuth, signOut } from 'firebase/auth';
 import { firebaseApp } from '@/lib/firebase';
 import { usePortalSecurity } from '@/components/PortalSecurityGate';
+import { LiveStockMiniScreen } from '@/components/LiveStockMiniScreen';
 
 const NAV_ITEMS = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, activeBg: 'from-emerald-600 to-teal-600', iconColor: 'text-emerald-400' },
@@ -164,6 +165,7 @@ export function AppShell({
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col justify-between p-2 sm:p-4 md:p-6 print:p-0">
+        <LiveStockMiniScreen />
         <main className="flex-1 p-4 md:p-7 rounded-2xl border border-slate-300/80 bg-white/50 shadow-sm print:p-0 print:border-0 print:shadow-none print:bg-white">
           {children}
         </main>

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from 'react';
 import { AppShell } from '@/components/AppShell';
+import { notifyStockChanged } from '@/components/LiveStockMiniScreen';
 import { Loader2, ArrowUpCircle, ArrowDownCircle, RefreshCw } from 'lucide-react';
 
 interface Shop {
@@ -14,6 +15,7 @@ interface Product {
   brand: string;
   name: string;
   sku: string;
+  sellingPrice: number;
   minStockAlert: number;
   inventory?: { quantity: number } | null;
 }
@@ -43,12 +45,19 @@ export default function InventoryPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    const requestedShopId =
+      typeof window !== 'undefined'
+        ? new URLSearchParams(window.location.search).get('shopId') || ''
+        : '';
     fetch('/api/shops')
       .then((r) => r.json())
       .then((d) => {
-        const list = d.shops || [];
+        const list: Shop[] = d.shops || [];
         setShops(list);
-        if (list.length > 0) setShopId(list[0].id);
+        if (list.length > 0) {
+          const matched = list.find((s) => s.id === requestedShopId);
+          setShopId(matched ? matched.id : list[0].id);
+        }
       })
       .finally(() => setLoading(false));
   }, []);
@@ -88,6 +97,7 @@ export default function InventoryPage() {
       if (res.ok) {
         setAdjustingProduct(null);
         fetchData();
+        notifyStockChanged();
       }
     } finally {
       setSaving(false);
@@ -200,6 +210,7 @@ export default function InventoryPage() {
                     <th className="px-4 py-3">Product</th>
                     <th className="px-4 py-3">SKU</th>
                     <th className="px-4 py-3">Available</th>
+                    <th className="px-4 py-3">Stock Value</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3 text-right">Action</th>
                   </tr>
@@ -207,6 +218,7 @@ export default function InventoryPage() {
                 <tbody className="divide-y divide-slate-100">
                   {products.map((p) => {
                     const qty = p.inventory?.quantity ?? 0;
+                    const rowValue = qty * Number(p.sellingPrice || 0);
                     return (
                       <tr key={p.id}>
                         <td className="px-4 py-3 font-medium text-slate-900">
@@ -214,6 +226,9 @@ export default function InventoryPage() {
                         </td>
                         <td className="px-4 py-3 font-mono text-xs text-slate-600">{p.sku}</td>
                         <td className="px-4 py-3 font-bold text-slate-900">{qty}</td>
+                        <td className="px-4 py-3 font-semibold text-emerald-700 font-mono">
+                          ₹{rowValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </td>
                         <td className="px-4 py-3">
                           {qty === 0 ? (
                             <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">

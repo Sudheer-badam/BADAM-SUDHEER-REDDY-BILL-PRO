@@ -6,6 +6,7 @@ import QRCode from 'qrcode';
 import { Html5Qrcode } from 'html5-qrcode';
 import { createWorker, PSM } from 'tesseract.js';
 import { isValidBarcode, parseProductLabelText } from '@/lib/label-parser';
+import { notifyStockChanged } from '@/components/LiveStockMiniScreen';
 import {
   X,
   Upload,
@@ -669,6 +670,7 @@ export function IntelligentItemScannerModal({
         setSaveError(data.error || 'Failed to save product.');
       } else {
         onProductSaved();
+        notifyStockChanged();
         onClose();
       }
     } catch {
