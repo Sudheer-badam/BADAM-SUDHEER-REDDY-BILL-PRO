@@ -15,9 +15,14 @@ import {
   BarChart3,
   Settings,
   LogOut,
+  Lock,
+  ShieldCheck,
   Menu,
   X,
 } from 'lucide-react';
+import { getAuth, signOut } from 'firebase/auth';
+import { firebaseApp } from '@/lib/firebase';
+import { usePortalSecurity } from '@/components/PortalSecurityGate';
 
 const NAV_ITEMS = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, activeBg: 'from-emerald-600 to-teal-600', iconColor: 'text-emerald-400' },
@@ -42,9 +47,16 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { lockStatus, lockPortalNow } = usePortalSecurity();
+
+  async function handleLockPortal() {
+    setMobileOpen(false);
+    await lockPortalNow();
+  }
 
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST' });
+    await signOut(getAuth(firebaseApp)).catch(() => undefined);
     router.push('/login');
     router.refresh();
   }
@@ -110,12 +122,36 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="p-3 pb-14 md:pb-14 border-t border-white/10">
-          {userName && (
-            <div className="px-4 py-2 mb-2.5 text-xs text-slate-300 truncate bg-white/5 rounded-full text-center">
-              Signed in as <span className="text-white font-semibold">{userName}</span>
+        <div className="p-3 pb-14 md:pb-14 border-t border-white/10 space-y-2">
+          {(userName || lockStatus?.email) && (
+            <div className="px-3.5 py-2 text-xs text-slate-300 bg-white/5 rounded-2xl text-center space-y-1">
+              <div className="truncate">
+                Signed in as{' '}
+                <span className="text-white font-semibold">
+                  {userName || lockStatus?.name || lockStatus?.email}
+                </span>
+              </div>
+              {lockStatus?.email && (
+                <div className="text-[11px] font-mono text-slate-400 truncate">
+                  {lockStatus.email}
+                </div>
+              )}
+              {lockStatus?.isAdmin && (
+                <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                  <ShieldCheck className="w-3 h-3" />
+                  Main Admin Controller
+                </div>
+              )}
             </div>
           )}
+          <button
+            type="button"
+            onClick={handleLockPortal}
+            className="w-full flex items-center justify-center gap-2.5 px-4 py-2 rounded-full text-sm font-semibold bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 hover:bg-indigo-600 hover:text-white transition-all shadow-sm"
+          >
+            <Lock className="w-4 h-4" />
+            <span>Lock Portal</span>
+          </button>
           <button
             onClick={handleLogout}
             className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-full text-sm font-semibold bg-rose-600/20 border border-rose-500/40 text-rose-200 hover:bg-rose-600 hover:text-white transition-all shadow-sm"

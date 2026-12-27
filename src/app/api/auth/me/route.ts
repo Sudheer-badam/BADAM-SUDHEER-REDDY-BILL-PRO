@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
-import { getSessionUser } from '@/lib/auth';
+import { getIdentityUser } from '@/lib/auth';
+import { getPortalLockStatusForUser } from '@/lib/portal-lock';
 
 export async function GET() {
-  const user = await getSessionUser();
+  const user = await getIdentityUser();
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
-  return NextResponse.json({ user });
+  const lockStatus = await getPortalLockStatusForUser(user);
+  return NextResponse.json({ user, lockStatus });
 }

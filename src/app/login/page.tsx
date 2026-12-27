@@ -145,13 +145,13 @@ export default function LoginPage() {
           <div className="mb-4">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-medium">
               <ShieldCheck className="w-3.5 h-3.5" />
-              2-Step OAuth + reCAPTCHA
+              OAuth + reCAPTCHA + Portal Password Lock
             </span>
           </div>
 
           <h2 className="text-2xl font-bold text-slate-900 mb-1">Sign In to Portal</h2>
           <p className="text-sm text-slate-500 mb-6">
-            Complete reCAPTCHA and sign in with Google or Microsoft to access your shops and billing records.
+            Step 1: Verify reCAPTCHA and sign in via Google or Microsoft. Step 2: Enter the Portal Access Password to unlock.
           </p>
 
           {error && (

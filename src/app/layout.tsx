@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
 import { FirebaseAnalytics } from '@/components/FirebaseAnalytics';
+import { PortalSecurityGate } from '@/components/PortalSecurityGate';
 
 const SITE_URL = 'https://badamsudheerreddy-billpro.vercel.app';
 
@@ -82,7 +83,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
         <FirebaseAnalytics />
-        {children}
+        <PortalSecurityGate>{children}</PortalSecurityGate>
       </body>
     </html>
   );

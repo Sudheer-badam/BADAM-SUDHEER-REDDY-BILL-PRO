@@ -2,6 +2,11 @@ import bcrypt from 'bcryptjs';
 import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 import { prisma } from './prisma';
+import {
+  MAIN_ADMIN_EMAILS,
+  getPortalLockStatusForUser,
+  isMainAdminEmail,
+} from './portal-lock';
 
 const JWT_SECRET = new TextEncoder().encode(
   process.env.JWT_SECRET || 'super-secret-multi-shop-billing-jwt-key-change-in-prod'
@@ -47,7 +52,10 @@ export async function verifyToken(token: string): Promise<SessionPayload | null>
   }
 }
 
-export async function getSessionUser() {
+/**
+ * Returns the OAuth-verified user identity even before the Portal Password Lock is unlocked.
+ */
+export async function getIdentityUser() {
   const cookieStore = await cookies();
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
@@ -67,6 +75,36 @@ export async function getSessionUser() {
   });
 
   return user;
+}
+
+/**
+ * Returns the fully unlocked workspace user. Enforces Portal Password Protection
+ * across all protected API routes and shares shop access between both Main Admin emails.
+ */
+export async function getSessionUser() {
+  const identity = await getIdentityUser();
+  if (!identity) return null;
+
+  const lockStatus = await getPortalLockStatusForUser(identity);
+  if (!lockStatus.unlocked) {
+    return null;
+  }
+
+  if (isMainAdminEmail(identity.email)) {
+    const primaryAdminShop = await prisma.shop.findFirst({
+      where: { owner: { email: { in: [...MAIN_ADMIN_EMAILS] } } },
+      select: { ownerId: true },
+      orderBy: { createdAt: 'asc' },
+    });
+    if (primaryAdminShop?.ownerId && primaryAdminShop.ownerId !== identity.id) {
+      return {
+        ...identity,
+        id: primaryAdminShop.ownerId,
+      };
+    }
+  }
+
+  return identity;
 }
 
 export async function requireUser() {
