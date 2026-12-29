@@ -26,6 +26,8 @@ import { firebaseApp } from '@/lib/firebase';
 import { usePortalSecurity } from '@/components/PortalSecurityGate';
 import { LiveStockMiniScreen } from '@/components/LiveStockMiniScreen';
 import { TermsModalTrigger } from '@/components/TermsContent';
+import { FestivalSvgEmblem } from '@/components/FestivalLogo';
+import { FestivalInfo, getFestivalForDate } from '@/lib/hindu-festivals';
 
 const NAV_ITEMS = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, activeBg: 'from-emerald-600 to-teal-600', iconColor: 'text-emerald-400' },
@@ -51,7 +53,15 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [todayFestival, setTodayFestival] = useState<FestivalInfo | null>(null);
   const { lockStatus, lockPortalNow } = usePortalSecurity();
+
+  React.useEffect(() => {
+    const sync = () => setTodayFestival(getFestivalForDate(new Date()));
+    sync();
+    const timer = setInterval(sync, 60000);
+    return () => clearInterval(timer);
+  }, []);
 
   async function handleLockPortal() {
     setMobileOpen(false);
@@ -89,11 +99,21 @@ export function AppShell({
         } md:flex md:flex-col md:w-72 md:sticky md:top-0 md:h-screen overflow-y-auto md:rounded-r-3xl border-r-2 border-indigo-400/25 shadow-xl bg-gradient-to-b from-slate-950 via-indigo-950 to-blue-950 text-slate-100 shrink-0 print:hidden`}
       >
         <div className="hidden md:flex items-center gap-3.5 px-5 py-6 border-b border-white/10 bg-white/[0.03]">
-          <img
-            src="/owner-avatar.jpg"
-            alt="Badam Sudheer Reddy"
-            className="w-12 h-12 rounded-full object-cover border-2 border-emerald-400/60 shadow-md shrink-0"
-          />
+          <div className="relative shrink-0">
+            <img
+              src="/owner-avatar.jpg"
+              alt="Badam Sudheer Reddy"
+              className="w-12 h-12 rounded-full object-cover border-2 border-emerald-400/60 shadow-md"
+            />
+            {todayFestival && (
+              <div
+                className="absolute -bottom-1 -right-1 rounded-full shadow-md ring-2 ring-slate-950"
+                title={todayFestival.greeting}
+              >
+                <FestivalSvgEmblem motif={todayFestival.motif} size={22} />
+              </div>
+            )}
+          </div>
           <div className="min-w-0">
             <div className="font-extrabold text-sm tracking-wide text-white leading-snug">
               BADAM SUDHEER REDDY

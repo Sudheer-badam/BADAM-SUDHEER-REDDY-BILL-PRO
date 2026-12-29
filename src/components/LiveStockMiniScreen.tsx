@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { IndianRupee, RefreshCw, Store, ChevronDown, ChevronUp, Boxes } from 'lucide-react';
+import { FestivalBadgeButton } from '@/components/FestivalLogo';
 
 export const STOCK_UPDATED_EVENT = 'billpro-stock-updated';
 
@@ -225,6 +226,7 @@ export function LiveStockMiniScreen() {
         </div>
 
         <div className="flex items-center gap-2 text-[11px] text-slate-300">
+          <FestivalBadgeButton compact />
           <span className="hidden sm:inline font-mono">Updated {updatedTime}</span>
           <button
             type="button"

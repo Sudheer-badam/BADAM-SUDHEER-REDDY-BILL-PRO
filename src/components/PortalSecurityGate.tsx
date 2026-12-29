@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { getAuth, signOut } from 'firebase/auth';
 import { firebaseApp } from '@/lib/firebase';
 import { TermsModalTrigger } from '@/components/TermsContent';
+import { FestivalBadgeButton } from '@/components/FestivalLogo';
 import {
   ShieldCheck,
   ShieldAlert,
@@ -280,6 +281,7 @@ function PortalLockScreen({
                   Verified Mail • Portal Password Required
                 </span>
               )}
+              <FestivalBadgeButton compact />
             </div>
           </div>
 

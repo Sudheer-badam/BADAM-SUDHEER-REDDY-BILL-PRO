@@ -7,6 +7,7 @@ import { Receipt, Loader2, ShieldCheck, CheckCircle2, Lock } from 'lucide-react'
 import { getAuth, GoogleAuthProvider, OAuthProvider, signInWithPopup } from 'firebase/auth';
 import { firebaseApp } from '@/lib/firebase';
 import { TermsModalTrigger } from '@/components/TermsContent';
+import { FestivalBadgeButton } from '@/components/FestivalLogo';
 
 declare global {
   interface Window {
@@ -120,7 +121,7 @@ export default function LoginPage() {
             Centralized multi-shop GST billing ledger, instant A4 receipt printing, and real-time inventory management for Badam Sudheer Reddy.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-6">
+          <div className="flex flex-wrap items-center justify-center gap-2 mb-5">
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-[11px] text-slate-200">
               <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
               GST Verified
@@ -129,6 +130,10 @@ export default function LoginPage() {
               <Lock className="w-3.5 h-3.5 text-blue-300" />
               OAuth Secured
             </span>
+          </div>
+
+          <div className="mb-5">
+            <FestivalBadgeButton compact />
           </div>
 
           <div className="w-full border-t border-white/15 pt-4 flex items-center justify-center gap-2.5">

@@ -3,6 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { ReceiptStamp } from '@/components/ReceiptStamp';
+import { FestivalSvgEmblem } from '@/components/FestivalLogo';
+import { getFestivalForDate } from '@/lib/hindu-festivals';
 
 export interface ReceiptData {
   id: string;
@@ -69,6 +71,10 @@ function ReceiptHalf({
   id?: string;
   qrDataUrl: string;
 }) {
+  const festival = getFestivalForDate(
+    receipt.id === 'preview' ? new Date() : new Date(receipt.createdAt)
+  );
+
   return (
     <div id={id} className="relative h-[140mm] px-6 py-2.5 flex flex-col justify-between text-slate-900 bg-white border-2 border-slate-800 outline outline-1 outline-slate-400 -outline-offset-4 rounded box-border overflow-hidden break-inside-avoid">
       {/* Subtle Company Watermark + Brand Logo */}
@@ -213,6 +219,14 @@ function ReceiptHalf({
               Authorized Signature
             </div>
           </div>
+          {festival && (
+            <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-lg border border-amber-300 bg-amber-50/70">
+              <FestivalSvgEmblem motif={festival.motif} size={22} className="shrink-0" />
+              <div className="text-[9px] leading-tight text-amber-950 font-semibold max-w-[95px]">
+                {festival.greeting}
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="relative w-56 text-[11px]">
@@ -295,6 +309,10 @@ export function A4Receipt({ receipt, containerRef }: { receipt: ReceiptData; con
       .then((url) => setQrDataUrl(url))
       .catch(() => setQrDataUrl(''));
   }, [receipt]);
+
+  const festival = getFestivalForDate(
+    receipt.id === 'preview' ? new Date() : new Date(receipt.createdAt)
+  );
 
   return (
     <div
