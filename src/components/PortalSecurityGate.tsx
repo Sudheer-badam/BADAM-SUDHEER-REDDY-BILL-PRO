@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { usePathname, useRouter } from 'next/navigation';
 import { getAuth, signOut } from 'firebase/auth';
 import { firebaseApp } from '@/lib/firebase';
+import { TermsModalTrigger } from '@/components/TermsContent';
 import {
   ShieldCheck,
   ShieldAlert,
@@ -63,7 +64,7 @@ export function getPasswordStrength(pw: string): {
 }
 
 function isPublicRoute(pathname: string): boolean {
-  if (pathname === '/login' || pathname === '/register') return true;
+  if (pathname === '/login' || pathname === '/register' || pathname === '/terms') return true;
   if (pathname.startsWith('/verify/')) return true;
   if (pathname.startsWith('/mobile-scan/')) return true;
   return false;
@@ -567,8 +568,14 @@ function PortalLockScreen({
         </div>
       </div>
 
-      <footer className="mt-6 text-center text-xs font-medium tracking-wide text-slate-400">
-        &copy; 2027 Badam Sudheer Reddy Bill Pro. All rights reserved.
+      <footer className="mt-6 text-center text-xs font-medium tracking-wide text-slate-400 space-y-1.5">
+        <div>&copy; 2027 Badam Sudheer Reddy Bill Pro. All rights reserved.</div>
+        <div>
+          <TermsModalTrigger
+            label="Terms & Conditions & Portal Security Policy"
+            className="text-[11px] font-medium text-blue-300 hover:text-blue-200 hover:underline underline-offset-2 cursor-pointer"
+          />
+        </div>
       </footer>
     </div>
   );

@@ -6,6 +6,7 @@ import Script from 'next/script';
 import { Receipt, Loader2, ShieldCheck, CheckCircle2, Lock } from 'lucide-react';
 import { getAuth, GoogleAuthProvider, OAuthProvider, signInWithPopup } from 'firebase/auth';
 import { firebaseApp } from '@/lib/firebase';
+import { TermsModalTrigger } from '@/components/TermsContent';
 
 declare global {
   interface Window {
@@ -223,8 +224,12 @@ export default function LoginPage() {
             </button>
           </div>
 
-          <p className="mt-6 text-center text-xs text-slate-400">
-            By signing in, you agree to our Terms &amp; Conditions • Privacy Policy
+          <p className="mt-6 text-center text-xs text-slate-500">
+            By signing in, you agree to our{' '}
+            <TermsModalTrigger
+              label="Terms & Conditions • Privacy Policy"
+              className="font-semibold text-indigo-600 hover:text-indigo-700 hover:underline cursor-pointer"
+            />
           </p>
           <p className="mt-3 text-center text-xs text-slate-500 font-medium">
             &copy; 2027 Badam Sudheer Reddy Bill Pro. All rights reserved.

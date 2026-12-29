@@ -14,6 +14,7 @@ import {
   History,
   BarChart3,
   Settings,
+  FileText,
   LogOut,
   Lock,
   ShieldCheck,
@@ -24,6 +25,7 @@ import { getAuth, signOut } from 'firebase/auth';
 import { firebaseApp } from '@/lib/firebase';
 import { usePortalSecurity } from '@/components/PortalSecurityGate';
 import { LiveStockMiniScreen } from '@/components/LiveStockMiniScreen';
+import { TermsModalTrigger } from '@/components/TermsContent';
 
 const NAV_ITEMS = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, activeBg: 'from-emerald-600 to-teal-600', iconColor: 'text-emerald-400' },
@@ -36,6 +38,7 @@ const NAV_ITEMS = [
   { label: 'Receipt History', href: '/receipts', icon: History, activeBg: 'from-teal-600 to-emerald-600', iconColor: 'text-teal-400' },
   { label: 'Reports', href: '/reports', icon: BarChart3, activeBg: 'from-purple-600 to-fuchsia-600', iconColor: 'text-purple-400' },
   { label: 'Settings', href: '/settings', icon: Settings, activeBg: 'from-slate-600 to-zinc-600', iconColor: 'text-slate-400' },
+  { label: 'Terms & Conditions', href: '/terms', icon: FileText, activeBg: 'from-blue-600 to-cyan-600', iconColor: 'text-sky-400' },
 ];
 
 export function AppShell({
@@ -169,8 +172,15 @@ export function AppShell({
         <main className="flex-1 p-4 md:p-7 rounded-2xl border border-slate-300/80 bg-white/50 shadow-sm print:p-0 print:border-0 print:shadow-none print:bg-white">
           {children}
         </main>
-        <footer className="mt-3 px-4 md:px-6 py-3 rounded-xl border border-slate-300/80 bg-white/80 text-center text-xs text-slate-600 print:hidden">
-          &copy; 2027 <span className="font-semibold text-slate-800">Badam Sudheer Reddy Bill Pro</span>. All rights reserved.
+        <footer className="mt-3 px-4 md:px-6 py-3 rounded-xl border border-slate-300/80 bg-white/80 text-center text-xs text-slate-600 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 print:hidden">
+          <span>
+            &copy; 2027 <span className="font-semibold text-slate-800">Badam Sudheer Reddy Bill Pro</span>. All rights reserved.
+          </span>
+          <span className="text-slate-300">•</span>
+          <TermsModalTrigger
+            label="Terms & Conditions"
+            className="text-xs font-semibold text-indigo-600 hover:text-indigo-700 hover:underline cursor-pointer"
+          />
         </footer>
       </div>
     </div>
