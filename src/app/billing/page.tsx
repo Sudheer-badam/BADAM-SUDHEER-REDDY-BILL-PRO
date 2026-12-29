@@ -61,6 +61,13 @@ interface CartItem {
   gstPercentage: number;
 }
 
+function generateIdempotencyKey() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `rcpt-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
 export default function BillingPage() {
   const [shops, setShops] = useState<Shop[]>([]);
   const [shopId, setShopId] = useState('');
@@ -97,7 +104,7 @@ export default function BillingPage() {
   const [previewMode, setPreviewMode] = useState(false);
 
   useEffect(() => {
-    setIdempotencyKey(crypto.randomUUID());
+    setIdempotencyKey(generateIdempotencyKey());
   }, []);
   const [savedReceipt, setSavedReceipt] = useState<ReceiptData | null>(null);
   const [saving, setSaving] = useState(false);
@@ -225,8 +232,8 @@ export default function BillingPage() {
             paymentMethod === 'CREDIT' || paymentStatus === 'PENDING'
               ? 0
               : paymentStatus === 'PARTIAL'
-              ? paidAmountInput
-              : summary.grandTotal,
+                ? paidAmountInput
+                : summary.grandTotal,
           paymentReference,
           customer: {
             fullName: custName,
@@ -241,13 +248,14 @@ export default function BillingPage() {
           })),
         }),
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Failed to generate receipt.');
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.receipt) {
+        setError(data?.error || 'Failed to generate receipt.');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
         setSavedReceipt(data.receipt);
         setPreviewMode(false);
-        setIdempotencyKey(crypto.randomUUID());
+        setIdempotencyKey(generateIdempotencyKey());
         notifyStockChanged();
         // Refresh products stock
         fetch(`/api/products?shopId=${shopId}`)
@@ -308,10 +316,10 @@ export default function BillingPage() {
 
   const filteredCustomers = custSearch.trim()
     ? customers.filter(
-        (c) =>
-          c.fullName.toLowerCase().includes(custSearch.toLowerCase()) ||
-          c.mobile.includes(custSearch.trim())
-      )
+      (c) =>
+        c.fullName.toLowerCase().includes(custSearch.toLowerCase()) ||
+        c.mobile.includes(custSearch.trim())
+    )
     : [];
 
   const filteredProducts = products.filter(
@@ -752,14 +760,14 @@ export default function BillingPage() {
                   paymentMethod === 'CREDIT' || paymentStatus === 'PENDING'
                     ? 0
                     : paymentStatus === 'PARTIAL'
-                    ? paidAmountInput
-                    : summary.grandTotal,
+                      ? paidAmountInput
+                      : summary.grandTotal,
                 dueAmount:
                   paymentMethod === 'CREDIT' || paymentStatus === 'PENDING'
                     ? summary.grandTotal
                     : paymentStatus === 'PARTIAL'
-                    ? Math.max(0, summary.grandTotal - paidAmountInput)
-                    : 0,
+                      ? Math.max(0, summary.grandTotal - paidAmountInput)
+                      : 0,
                 paymentReference: paymentReference || null,
                 shop: activeShop,
                 customer: {
