@@ -23,12 +23,17 @@ export const metadata: Metadata = {
   creator: 'Badam Sudheer Reddy',
   icons: {
     icon: [
-      { url: '/owner-avatar.jpg', type: 'image/jpeg', sizes: '512x512' },
+      { url: '/favicon.ico', sizes: '48x48 96x96', type: 'image/x-icon' },
+      { url: '/icon-48.png', sizes: '48x48', type: 'image/png' },
+      { url: '/icon-96.png', sizes: '96x96', type: 'image/png' },
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
       { url: '/favicon.svg', type: 'image/svg+xml' },
     ],
-    shortcut: '/owner-avatar.jpg',
-    apple: '/owner-avatar.jpg',
+    shortcut: '/favicon.ico',
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
+  manifest: '/manifest.webmanifest',
   openGraph: {
     type: 'website',
     url: SITE_URL,
@@ -68,7 +73,7 @@ export default function RootLayout({
     name: 'BILL PRO | BADAM SUDHEER REDDY | 2027',
     alternateName: ['BILL PRO', 'BADAM SUDHEER REDDY BILL PRO'],
     url: SITE_URL,
-    image: `${SITE_URL}/owner-avatar.jpg`,
+    image: `${SITE_URL}/icon-512.png`,
     author: {
       '@type': 'Person',
       name: 'Badam Sudheer Reddy',
