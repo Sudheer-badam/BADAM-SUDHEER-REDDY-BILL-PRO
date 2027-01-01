@@ -1,18 +1,3 @@
-export type FestivalMotif =
-  | 'diya'
-  | 'kite_sun'
-  | 'trishul'
-  | 'holi'
-  | 'kalash'
-  | 'ganesha'
-  | 'flute'
-  | 'dhanush'
-  | 'hanuman'
-  | 'rakhi'
-  | 'om'
-  | 'tricolor'
-  | 'newyear';
-
 export type FestivalCategory =
   | 'Hindu'
   | 'National'
@@ -33,12 +18,14 @@ export interface FestivalInfo {
   greeting: string;
   hinduMonth: string;
   category: FestivalCategory;
-  motif: FestivalMotif;
-  accentGradient: string;
+  imageUrl: string;
 }
 
 export const DRIKPANCHANG_2027_URL =
   'https://www.drikpanchang.com/calendars/indian/indiancalendar.html?year=2027';
+
+export const DRIKPANCHANG_HINDU_2027_URL =
+  'https://www.drikpanchang.com/calendars/hindu/hinducalendar.html?year=2027';
 
 export const FESTIVAL_MONTHS_2027 = [
   'January',
@@ -55,7 +42,7 @@ export const FESTIVAL_MONTHS_2027 = [
   'December',
 ] as const;
 
-// Complete 2027 Indian Festivals List sourced from Drik Panchang (indiancalendar.html?year=2027)
+// Complete 2027 India Festivals List (219 events) with original Drik Panchang photographs
 export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
   {
     "id": "2027-01-01-english-new-year",
@@ -66,8 +53,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy English New Year!",
     "hinduMonth": "first day of Gregorian calendar",
     "category": "Christian",
-    "motif": "newyear",
-    "accentGradient": "from-sky-500 via-indigo-500 to-amber-400"
+    "imageUrl": "/festivals/happy_new_year.jpg"
+  },
+  {
+    "id": "2027-01-03-saphala-ekadashi",
+    "date": "2027-01-03",
+    "month": "January",
+    "gregDate": "January 3, 2027, Sunday",
+    "name": "Saphala Ekadashi",
+    "greeting": "Happy Saphala Ekadashi!",
+    "hinduMonth": "Pausha, Krishna Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_with_goddess_lakshmi.jpg"
   },
   {
     "id": "2027-01-12-swami-vivekananda-jayanti",
@@ -78,8 +75,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Swami Vivekananda Jayanti!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "National",
-    "motif": "kalash",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/swami_vivekananda.jpg"
   },
   {
     "id": "2027-01-12-national-youth-day",
@@ -90,8 +86,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy National Youth Day!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "Modern",
-    "motif": "tricolor",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/national_youth_day.jpg"
   },
   {
     "id": "2027-01-14-lohri",
@@ -102,8 +97,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Lohri!",
     "hinduMonth": "day before Makara Sankranti",
     "category": "Sikh",
-    "motif": "kite_sun",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/lohri_celebrations.jpg"
   },
   {
     "id": "2027-01-15-guru-gobind-singh-jayanti",
@@ -114,8 +108,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Guru Gobind Singh Jayanti!",
     "hinduMonth": "Pausha, Shukla Saptami",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/guru_gobind_singh.jpg"
   },
   {
     "id": "2027-01-15-makara-sankranti",
@@ -126,8 +119,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Makara Sankranti!",
     "hinduMonth": "Dhanu to Makara transit of Sun",
     "category": "Hindu",
-    "motif": "kite_sun",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/makar_sankranti_surya_dev.jpg"
   },
   {
     "id": "2027-01-15-pongal",
@@ -138,8 +130,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Pongal!",
     "hinduMonth": "on Makara Sankranti day",
     "category": "Hindu",
-    "motif": "kite_sun",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/thai_pongal.jpg"
+  },
+  {
+    "id": "2027-01-18-pausha-putrada-ekadashi",
+    "date": "2027-01-18",
+    "month": "January",
+    "gregDate": "January 18, 2027, Monday",
+    "name": "Pausha Putrada Ekadashi",
+    "greeting": "Happy Pausha Putrada Ekadashi!",
+    "hinduMonth": "Pausha, Shukla Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_with_goddess_lakshmi.jpg"
   },
   {
     "id": "2027-01-19-tailang-swami-jayanti",
@@ -150,8 +152,29 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Tailang Swami Jayanti!",
     "hinduMonth": "Pausha, Shukla Ekadashi",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/tailang_swami.jpg"
+  },
+  {
+    "id": "2027-01-19-gauna-pausha-putrada-ekadashi",
+    "date": "2027-01-19",
+    "month": "January",
+    "gregDate": "January 19, 2027, Tuesday",
+    "name": "Gauna Pausha Putrada Ekadashi",
+    "greeting": "Happy Gauna Pausha Putrada Ekadashi!",
+    "hinduMonth": "Pausha, Shukla Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_with_goddess_lakshmi.jpg"
+  },
+  {
+    "id": "2027-01-22-pausha-purnima",
+    "date": "2027-01-22",
+    "month": "January",
+    "gregDate": "January 22, 2027, Friday",
+    "name": "Pausha Purnima",
+    "greeting": "Happy Pausha Purnima!",
+    "hinduMonth": "Pausha, Shukla Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/purnima_arghya_lady_in_orange_sari.jpg"
   },
   {
     "id": "2027-01-23-subhas-chandra-bose-jayanti",
@@ -162,8 +185,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Subhas Chandra Bose Jayanti!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "National",
-    "motif": "tricolor",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/subhas_chandra_bose.jpg"
+  },
+  {
+    "id": "2027-01-25-sakat-chauth",
+    "date": "2027-01-25",
+    "month": "January",
+    "gregDate": "January 25, 2027, Monday",
+    "name": "Sakat Chauth",
+    "greeting": "Happy Sakat Chauth!",
+    "hinduMonth": "Magha, Krishna Chaturthi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/sankashti_chaturthi.jpg"
   },
   {
     "id": "2027-01-26-republic-day",
@@ -174,8 +207,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Republic Day!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "National",
-    "motif": "tricolor",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/republic_day.jpg"
   },
   {
     "id": "2027-01-28-vivekananda-jayanti-samvat",
@@ -186,8 +218,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Vivekananda Jayanti *Samvat!",
     "hinduMonth": "Magha, Krishna Saptami",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/swami_vivekananda.jpg"
   },
   {
     "id": "2027-01-30-gandhi-punyatithi",
@@ -198,8 +229,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Gandhi Punyatithi",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "National",
-    "motif": "kalash",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/mahatma_gandhi.jpg"
+  },
+  {
+    "id": "2027-02-02-shattila-ekadashi",
+    "date": "2027-02-02",
+    "month": "February",
+    "gregDate": "February 2, 2027, Tuesday",
+    "name": "Shattila Ekadashi",
+    "greeting": "Happy Shattila Ekadashi!",
+    "hinduMonth": "Magha, Krishna Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_with_goddess_lakshmi.jpg"
   },
   {
     "id": "2027-02-04-world-cancer-day",
@@ -210,8 +251,29 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "World Cancer Day",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "Modern",
-    "motif": "kalash",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/world_cancer_day.jpg"
+  },
+  {
+    "id": "2027-02-06-mauni-amavas",
+    "date": "2027-02-06",
+    "month": "February",
+    "gregDate": "February 6, 2027, Saturday",
+    "name": "Mauni Amavas",
+    "greeting": "Happy Mauni Amavas!",
+    "hinduMonth": "Magha, Krishna Amavasya",
+    "category": "Hindu",
+    "imageUrl": "/festivals/mauni_amavasya_bath.jpg"
+  },
+  {
+    "id": "2027-02-06-surya-grahan-valayakara",
+    "date": "2027-02-06",
+    "month": "February",
+    "gregDate": "February 6, 2027, Saturday",
+    "name": "Surya Grahan *Valayakara",
+    "greeting": "Happy Surya Grahan *Valayakara!",
+    "hinduMonth": "occurs during Amavasya",
+    "category": "Hindu",
+    "imageUrl": "/festivals/vishnu_rahu_chakra_beheading.jpg"
   },
   {
     "id": "2027-02-11-vasant-panchami",
@@ -222,8 +284,29 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Vasant Panchami!",
     "hinduMonth": "Magha, Shukla Panchami",
     "category": "Hindu",
-    "motif": "kalash",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/hindu_family_saraswati_puja.jpg"
+  },
+  {
+    "id": "2027-02-13-ratha-saptami",
+    "date": "2027-02-13",
+    "month": "February",
+    "gregDate": "February 13, 2027, Saturday",
+    "name": "Ratha Saptami",
+    "greeting": "Happy Ratha Saptami!",
+    "hinduMonth": "Magha, Shukla Saptami",
+    "category": "Hindu",
+    "imageUrl": "/festivals/surya_jayanti.jpg"
+  },
+  {
+    "id": "2027-02-13-kumbha-sankranti",
+    "date": "2027-02-13",
+    "month": "February",
+    "gregDate": "February 13, 2027, Saturday",
+    "name": "Kumbha Sankranti",
+    "greeting": "Happy Kumbha Sankranti!",
+    "hinduMonth": "Makara to Kumbha transit of Sun",
+    "category": "Hindu",
+    "imageUrl": "/festivals/kumbha_sankranti_sangam_bath.jpg"
   },
   {
     "id": "2027-02-14-valentine-s-day",
@@ -234,8 +317,29 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Valentine's Day!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "Modern",
-    "motif": "kalash",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/happy_valentines_day.jpg"
+  },
+  {
+    "id": "2027-02-14-bhishma-ashtami",
+    "date": "2027-02-14",
+    "month": "February",
+    "gregDate": "February 14, 2027, Sunday",
+    "name": "Bhishma Ashtami",
+    "greeting": "Happy Bhishma Ashtami!",
+    "hinduMonth": "Magha, Shukla Ashtami",
+    "category": "Hindu",
+    "imageUrl": "/festivals/the_death_of_bhishma.jpg"
+  },
+  {
+    "id": "2027-02-17-jaya-ekadashi",
+    "date": "2027-02-17",
+    "month": "February",
+    "gregDate": "February 17, 2027, Wednesday",
+    "name": "Jaya Ekadashi",
+    "greeting": "Happy Jaya Ekadashi!",
+    "hinduMonth": "Magha, Shukla Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_with_goddess_lakshmi.jpg"
   },
   {
     "id": "2027-02-19-chhatrapati-shivaji-maharaj-jayanti",
@@ -246,8 +350,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Chhatrapati Shivaji Maharaj Jayanti!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "National",
-    "motif": "kalash",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/chhatrapati_shivaji.jpg"
   },
   {
     "id": "2027-02-20-guru-ravidas-jayanti",
@@ -258,8 +361,29 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Guru Ravidas Jayanti!",
     "hinduMonth": "Magha, Shukla Purnima",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/guru_ravidas.jpg"
+  },
+  {
+    "id": "2027-02-20-magha-purnima",
+    "date": "2027-02-20",
+    "month": "February",
+    "gregDate": "February 20, 2027, Saturday",
+    "name": "Magha Purnima",
+    "greeting": "Happy Magha Purnima!",
+    "hinduMonth": "Magha, Shukla Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/purnima_arghya_yellow_kurta_old_man_woman.jpg"
+  },
+  {
+    "id": "2027-02-21-chandra-grahan-upachchaya",
+    "date": "2027-02-21",
+    "month": "February",
+    "gregDate": "February 21, 2027, Sunday",
+    "name": "Chandra Grahan *Upachchaya",
+    "greeting": "Happy Chandra Grahan *Upachchaya!",
+    "hinduMonth": "occurs during Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/vishnu_rahu_chakra_beheading.jpg"
   },
   {
     "id": "2027-03-02-maharishi-dayanand-saraswati-jayanti",
@@ -270,8 +394,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Maharishi Dayanand Saraswati Jayanti!",
     "hinduMonth": "Phalguna, Krishna Dashami",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/maharishi_dayanand_saraswati.jpg"
+  },
+  {
+    "id": "2027-03-04-vijaya-ekadashi",
+    "date": "2027-03-04",
+    "month": "March",
+    "gregDate": "March 4, 2027, Thursday",
+    "name": "Vijaya Ekadashi",
+    "greeting": "Happy Vijaya Ekadashi!",
+    "hinduMonth": "Phalguna, Krishna Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_with_goddess_lakshmi.jpg"
   },
   {
     "id": "2027-03-05-jamat-ul-vida",
@@ -282,8 +416,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Jamat Ul-Vida!",
     "hinduMonth": "based on Islamic calendar",
     "category": "Islamic",
-    "motif": "kalash",
-    "accentGradient": "from-emerald-600 via-teal-600 to-cyan-700"
+    "imageUrl": "/festivals/mosque.jpg"
   },
   {
     "id": "2027-03-06-maha-shivaratri",
@@ -294,8 +427,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Maha Shivaratri!",
     "hinduMonth": "Phalguna, Krishna Chaturdashi",
     "category": "Hindu",
-    "motif": "trishul",
-    "accentGradient": "from-indigo-600 via-blue-700 to-slate-900"
+    "imageUrl": "/festivals/ladies_maha_shivaratri_puja.jpg"
   },
   {
     "id": "2027-03-08-international-women-s-day",
@@ -306,8 +438,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy International Women's Day!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "Modern",
-    "motif": "tricolor",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/international_womens_day.jpg"
+  },
+  {
+    "id": "2027-03-08-somavati-amavasya",
+    "date": "2027-03-08",
+    "month": "March",
+    "gregDate": "March 8, 2027, Monday",
+    "name": "Somavati Amavasya",
+    "greeting": "Somavati Amavasya",
+    "hinduMonth": "Phalguna, Krishna Amavasya",
+    "category": "Hindu",
+    "imageUrl": "/festivals/amavasya_cloudy_moon.jpg"
   },
   {
     "id": "2027-03-10-ramakrishna-jayanti",
@@ -318,8 +460,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Ramakrishna Jayanti!",
     "hinduMonth": "Phalguna, Shukla Dwitiya",
     "category": "Hindu",
-    "motif": "flute",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/shri_ramakrishna_paramahamsa.jpg"
   },
   {
     "id": "2027-03-10-eid-al-fitr",
@@ -330,8 +471,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Eid al-Fitr!",
     "hinduMonth": "based on Islamic calendar",
     "category": "Islamic",
-    "motif": "kalash",
-    "accentGradient": "from-emerald-600 via-teal-600 to-cyan-700"
+    "imageUrl": "/festivals/mosque.jpg"
   },
   {
     "id": "2027-03-10-ramadan",
@@ -342,8 +482,29 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Ramadan!",
     "hinduMonth": "based on Islamic calendar",
     "category": "Islamic",
-    "motif": "kalash",
-    "accentGradient": "from-emerald-600 via-teal-600 to-cyan-700"
+    "imageUrl": "/festivals/mosque.jpg"
+  },
+  {
+    "id": "2027-03-15-meena-sankranti",
+    "date": "2027-03-15",
+    "month": "March",
+    "gregDate": "March 15, 2027, Monday",
+    "name": "Meena Sankranti",
+    "greeting": "Happy Meena Sankranti!",
+    "hinduMonth": "Kumbha to Meena transit of Sun",
+    "category": "Hindu",
+    "imageUrl": "/festivals/meena_sankranti.jpg"
+  },
+  {
+    "id": "2027-03-18-amalaki-ekadashi",
+    "date": "2027-03-18",
+    "month": "March",
+    "gregDate": "March 18, 2027, Thursday",
+    "name": "Amalaki Ekadashi",
+    "greeting": "Happy Amalaki Ekadashi!",
+    "hinduMonth": "Phalguna, Shukla Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_with_goddess_lakshmi.jpg"
   },
   {
     "id": "2027-03-21-chhoti-holi",
@@ -354,8 +515,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Chhoti Holi!",
     "hinduMonth": "Phalguna, Shukla Purnima",
     "category": "Hindu",
-    "motif": "holi",
-    "accentGradient": "from-pink-500 via-purple-500 to-emerald-500"
+    "imageUrl": "/festivals/holika_dahan_prahlada.jpg"
   },
   {
     "id": "2027-03-21-holika-dahan",
@@ -366,8 +526,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Holika Dahan!",
     "hinduMonth": "Phalguna, Shukla Purnima",
     "category": "Hindu",
-    "motif": "holi",
-    "accentGradient": "from-pink-500 via-purple-500 to-emerald-500"
+    "imageUrl": "/festivals/holika_dahan_prahlada.jpg"
   },
   {
     "id": "2027-03-21-vernal-equinox",
@@ -378,8 +537,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Vernal Equinox!",
     "hinduMonth": "Astronomy Event",
     "category": "Hindu",
-    "motif": "kite_sun",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/equinox.jpg"
   },
   {
     "id": "2027-03-21-parsi-new-year",
@@ -390,8 +548,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Parsi New Year!",
     "hinduMonth": "based on Parsi calendar",
     "category": "Hindu",
-    "motif": "newyear",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/parsi_new_year.jpg"
   },
   {
     "id": "2027-03-22-chaitanya-mahaprabhu-jayanti",
@@ -402,8 +559,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Chaitanya Mahaprabhu Jayanti!",
     "hinduMonth": "Phalguna, Shukla Purnima",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/chaitanya_mahaprabhu.jpg"
   },
   {
     "id": "2027-03-22-holi",
@@ -414,8 +570,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Holi!",
     "hinduMonth": "Chaitra, Krishna Pratipada",
     "category": "Hindu",
-    "motif": "holi",
-    "accentGradient": "from-pink-500 via-purple-500 to-emerald-500"
+    "imageUrl": "/festivals/krishna_showering_holi_colour_on_radha.jpg"
+  },
+  {
+    "id": "2027-03-22-phalguna-purnima",
+    "date": "2027-03-22",
+    "month": "March",
+    "gregDate": "March 22, 2027, Monday",
+    "name": "Phalguna Purnima",
+    "greeting": "Happy Phalguna Purnima!",
+    "hinduMonth": "Phalguna, Shukla Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/purnima_arghya_blue_shirt_son_father_mother_ext.jpg"
   },
   {
     "id": "2027-03-23-shaheed-diwas",
@@ -426,8 +592,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Shaheed Diwas",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "National",
-    "motif": "tricolor",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/shaheed_diwas.jpg"
   },
   {
     "id": "2027-03-25-chhatrapati-shivaji-maharaj-jayanti",
@@ -438,8 +603,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Chhatrapati Shivaji Maharaj Jayanti!",
     "hinduMonth": "Chaitra, Krishna Tritiya",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/chhatrapati_shivaji.jpg"
   },
   {
     "id": "2027-03-26-good-friday",
@@ -450,8 +614,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Good Friday!",
     "hinduMonth": "based on Christian calendar",
     "category": "Christian",
-    "motif": "kalash",
-    "accentGradient": "from-sky-500 via-indigo-500 to-amber-400"
+    "imageUrl": "/festivals/good_friday.jpg"
   },
   {
     "id": "2027-03-28-easter",
@@ -462,8 +625,29 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Easter!",
     "hinduMonth": "based on Christian calendar",
     "category": "Christian",
-    "motif": "kalash",
-    "accentGradient": "from-sky-500 via-indigo-500 to-amber-400"
+    "imageUrl": "/festivals/easter.jpg"
+  },
+  {
+    "id": "2027-03-30-sheetala-ashtami",
+    "date": "2027-03-30",
+    "month": "March",
+    "gregDate": "March 30, 2027, Tuesday",
+    "name": "Sheetala Ashtami",
+    "greeting": "Happy Sheetala Ashtami!",
+    "hinduMonth": "Chaitra, Krishna Ashtami",
+    "category": "Hindu",
+    "imageUrl": "/festivals/sheetala_devi.jpg"
+  },
+  {
+    "id": "2027-03-30-basoda",
+    "date": "2027-03-30",
+    "month": "March",
+    "gregDate": "March 30, 2027, Tuesday",
+    "name": "Basoda",
+    "greeting": "Happy Basoda!",
+    "hinduMonth": "Chaitra, Krishna Ashtami",
+    "category": "Hindu",
+    "imageUrl": "/festivals/sheetala_devi.jpg"
   },
   {
     "id": "2027-04-01-bank-s-holiday",
@@ -474,8 +658,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Bank's Holiday!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "National",
-    "motif": "holi",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/bank_holiday.jpg"
+  },
+  {
+    "id": "2027-04-02-papamochani-ekadashi",
+    "date": "2027-04-02",
+    "month": "April",
+    "gregDate": "April 2, 2027, Friday",
+    "name": "Papamochani Ekadashi",
+    "greeting": "Happy Papamochani Ekadashi!",
+    "hinduMonth": "Chaitra, Krishna Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_with_goddess_lakshmi.jpg"
   },
   {
     "id": "2027-04-07-ugadi",
@@ -486,8 +680,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Ugadi!",
     "hinduMonth": "Chaitra, Shukla Pratipada",
     "category": "Hindu",
-    "motif": "kalash",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/ladies_celebrating_ugadi_with_traditional_rituals.jpg"
   },
   {
     "id": "2027-04-07-gudi-padwa",
@@ -498,8 +691,29 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Gudi Padwa!",
     "hinduMonth": "Chaitra, Shukla Pratipada",
     "category": "Hindu",
-    "motif": "kalash",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/woman_worshipping_gudi_on_gudi_padwa.jpg"
+  },
+  {
+    "id": "2027-04-07-nutan-varsh-prarambha",
+    "date": "2027-04-07",
+    "month": "April",
+    "gregDate": "April 7, 2027, Wednesday",
+    "name": "Nutan Varsh Prarambha",
+    "greeting": "Happy Nutan Varsh Prarambha!",
+    "hinduMonth": "Chaitra, Shukla Pratipada",
+    "category": "Hindu",
+    "imageUrl": "/festivals/new_samvata_celebration_with_jaggery_neem_and_mango_leaves.jpg"
+  },
+  {
+    "id": "2027-04-07-chaitra-navratri",
+    "date": "2027-04-07",
+    "month": "April",
+    "gregDate": "April 7, 2027, Wednesday",
+    "name": "Chaitra Navratri",
+    "greeting": "Happy Chaitra Navratri!",
+    "hinduMonth": "Chaitra, Shukla Pratipada",
+    "category": "Hindu",
+    "imageUrl": "/festivals/ghatasthapana_kalash.jpg"
   },
   {
     "id": "2027-04-08-jhulelal-jayanti",
@@ -510,8 +724,40 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Jhulelal Jayanti!",
     "hinduMonth": "Chaitra, Shukla Pratipada/Dwitiya",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/jhulelal.jpg"
+  },
+  {
+    "id": "2027-04-09-gauri-puja",
+    "date": "2027-04-09",
+    "month": "April",
+    "gregDate": "April 9, 2027, Friday",
+    "name": "Gauri Puja",
+    "greeting": "Happy Gauri Puja!",
+    "hinduMonth": "Chaitra, Shukla Tritiya",
+    "category": "Hindu",
+    "imageUrl": "/festivals/shiva_parvati.jpg"
+  },
+  {
+    "id": "2027-04-09-gangaur",
+    "date": "2027-04-09",
+    "month": "April",
+    "gregDate": "April 9, 2027, Friday",
+    "name": "Gangaur",
+    "greeting": "Happy Gangaur!",
+    "hinduMonth": "Chaitra, Shukla Tritiya",
+    "category": "Hindu",
+    "imageUrl": "/festivals/shiva_parvati.jpg"
+  },
+  {
+    "id": "2027-04-12-yamuna-chhath",
+    "date": "2027-04-12",
+    "month": "April",
+    "gregDate": "April 12, 2027, Monday",
+    "name": "Yamuna Chhath",
+    "greeting": "Happy Yamuna Chhath!",
+    "hinduMonth": "Chaitra, Shukla Shashthi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/goddess_yamuna.jpg"
   },
   {
     "id": "2027-04-14-solar-new-year",
@@ -522,8 +768,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Solar New Year!",
     "hinduMonth": "first day of Hindu Solar calendar",
     "category": "Hindu",
-    "motif": "newyear",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/solar_new_year.jpg"
   },
   {
     "id": "2027-04-14-ambedkar-jayanti",
@@ -534,8 +779,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Ambedkar Jayanti!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "National",
-    "motif": "tricolor",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/ambedkar.jpg"
   },
   {
     "id": "2027-04-14-baisakhi",
@@ -546,8 +790,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Baisakhi!",
     "hinduMonth": "observed on Mesha Sankranti",
     "category": "Sikh",
-    "motif": "kalash",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/vaishakhi.jpg"
+  },
+  {
+    "id": "2027-04-14-mesha-sankranti",
+    "date": "2027-04-14",
+    "month": "April",
+    "gregDate": "April 14, 2027, Wednesday",
+    "name": "Mesha Sankranti",
+    "greeting": "Happy Mesha Sankranti!",
+    "hinduMonth": "Meena to Mesha transit of Sun",
+    "category": "Hindu",
+    "imageUrl": "/festivals/solar_new_year.jpg"
   },
   {
     "id": "2027-04-15-rama-navami",
@@ -558,8 +812,29 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Rama Navami!",
     "hinduMonth": "Chaitra, Shukla Navami",
     "category": "Hindu",
-    "motif": "dhanush",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/lord_rama_janmotsava_celebration_on_rama_navami.jpg"
+  },
+  {
+    "id": "2027-04-15-swaminarayan-jayanti",
+    "date": "2027-04-15",
+    "month": "April",
+    "gregDate": "April 15, 2027, Thursday",
+    "name": "Swaminarayan Jayanti",
+    "greeting": "Happy Swaminarayan Jayanti!",
+    "hinduMonth": "Chaitra, Shukla Navami",
+    "category": "Hindu",
+    "imageUrl": "/festivals/shri_swaminarayan.jpg"
+  },
+  {
+    "id": "2027-04-17-kamada-ekadashi",
+    "date": "2027-04-17",
+    "month": "April",
+    "gregDate": "April 17, 2027, Saturday",
+    "name": "Kamada Ekadashi",
+    "greeting": "Happy Kamada Ekadashi!",
+    "hinduMonth": "Chaitra, Shukla Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_with_goddess_lakshmi.jpg"
   },
   {
     "id": "2027-04-19-mahavir-swami-jayanti",
@@ -570,8 +845,40 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Mahavir Swami Jayanti!",
     "hinduMonth": "Chaitra, Shukla Trayodashi",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/lord_mahavira_meditating_under_tree.jpg"
+  },
+  {
+    "id": "2027-04-20-hanuman-jayanti",
+    "date": "2027-04-20",
+    "month": "April",
+    "gregDate": "April 20, 2027, Tuesday",
+    "name": "Hanuman Jayanti",
+    "greeting": "Happy Hanuman Jayanti!",
+    "hinduMonth": "Chaitra, Shukla Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/bal_hanuman_mata_anjana_kesari.jpg"
+  },
+  {
+    "id": "2027-04-20-hanuman-janmotsava",
+    "date": "2027-04-20",
+    "month": "April",
+    "gregDate": "April 20, 2027, Tuesday",
+    "name": "Hanuman Janmotsava",
+    "greeting": "Happy Hanuman Janmotsava!",
+    "hinduMonth": "Chaitra, Shukla Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/bal_hanuman_mata_anjana_kesari.jpg"
+  },
+  {
+    "id": "2027-04-20-chaitra-purnima",
+    "date": "2027-04-20",
+    "month": "April",
+    "gregDate": "April 20, 2027, Tuesday",
+    "name": "Chaitra Purnima",
+    "greeting": "Happy Chaitra Purnima!",
+    "hinduMonth": "Chaitra, Shukla Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/purnima_arghya_lady_in_orange_sari_ext.jpg"
   },
   {
     "id": "2027-04-22-earth-day",
@@ -582,8 +889,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Earth Day!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "Modern",
-    "motif": "kalash",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/earth_day.jpg"
   },
   {
     "id": "2027-05-01-international-workers-day",
@@ -594,8 +900,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy International Workers' Day!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "Modern",
-    "motif": "tricolor",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/unity_and_strength.jpg"
   },
   {
     "id": "2027-05-02-vallabhacharya-jayanti",
@@ -606,8 +911,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Vallabhacharya Jayanti!",
     "hinduMonth": "Vaishakha, Krishna Ekadashi",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/vallabhacharya.jpg"
   },
   {
     "id": "2027-05-02-world-laughter-day",
@@ -618,8 +922,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy World Laughter Day!",
     "hinduMonth": "1st Sunday of May",
     "category": "Modern",
-    "motif": "kalash",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/laughing_buddha.jpg"
+  },
+  {
+    "id": "2027-05-02-varuthini-ekadashi",
+    "date": "2027-05-02",
+    "month": "May",
+    "gregDate": "May 2, 2027, Sunday",
+    "name": "Varuthini Ekadashi",
+    "greeting": "Happy Varuthini Ekadashi!",
+    "hinduMonth": "Vaishakha, Krishna Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_with_goddess_lakshmi.jpg"
   },
   {
     "id": "2027-05-07-rabindranath-tagore-jayanti",
@@ -630,8 +944,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Rabindranath Tagore Jayanti!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "National",
-    "motif": "kalash",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/rabindranath_tagore.jpg"
+  },
+  {
+    "id": "2027-05-08-parashurama-jayanti",
+    "date": "2027-05-08",
+    "month": "May",
+    "gregDate": "May 8, 2027, Saturday",
+    "name": "Parashurama Jayanti",
+    "greeting": "Happy Parashurama Jayanti!",
+    "hinduMonth": "Vaishakha, Shukla Tritiya",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_parashurama.jpg"
   },
   {
     "id": "2027-05-09-mother-s-day",
@@ -642,8 +966,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Mother's Day!",
     "hinduMonth": "2nd Sunday of May",
     "category": "Modern",
-    "motif": "kalash",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/krishna_with_mata_yashoda.jpg"
+  },
+  {
+    "id": "2027-05-09-akshaya-tritiya",
+    "date": "2027-05-09",
+    "month": "May",
+    "gregDate": "May 9, 2027, Sunday",
+    "name": "Akshaya Tritiya",
+    "greeting": "Happy Akshaya Tritiya!",
+    "hinduMonth": "Vaishakha, Shukla Tritiya",
+    "category": "Hindu",
+    "imageUrl": "/festivals/akshaya_tritiya_vishnu_lakshmi_puja.jpg"
   },
   {
     "id": "2027-05-10-shankaracharya-jayanti",
@@ -654,8 +988,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Shankaracharya Jayanti!",
     "hinduMonth": "Vaishakha, Shukla Panchami",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/adi_shankaracharya.jpg"
   },
   {
     "id": "2027-05-10-surdas-jayanti",
@@ -666,8 +999,51 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Surdas Jayanti!",
     "hinduMonth": "Vaishakha, Shukla Panchami",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/surdas.jpg"
+  },
+  {
+    "id": "2027-05-12-ganga-saptami",
+    "date": "2027-05-12",
+    "month": "May",
+    "gregDate": "May 12, 2027, Wednesday",
+    "name": "Ganga Saptami",
+    "greeting": "Happy Ganga Saptami!",
+    "hinduMonth": "Vaishakha, Shukla Saptami",
+    "category": "Hindu",
+    "imageUrl": "/festivals/ganga_saptami.jpg"
+  },
+  {
+    "id": "2027-05-14-sita-navami",
+    "date": "2027-05-14",
+    "month": "May",
+    "gregDate": "May 14, 2027, Friday",
+    "name": "Sita Navami",
+    "greeting": "Happy Sita Navami!",
+    "hinduMonth": "Vaishakha, Shukla Navami",
+    "category": "Hindu",
+    "imageUrl": "/festivals/sita_navami.jpg"
+  },
+  {
+    "id": "2027-05-15-vrishabha-sankranti",
+    "date": "2027-05-15",
+    "month": "May",
+    "gregDate": "May 15, 2027, Saturday",
+    "name": "Vrishabha Sankranti",
+    "greeting": "Happy Vrishabha Sankranti!",
+    "hinduMonth": "Mesha to Vrishabha transit of Sun",
+    "category": "Hindu",
+    "imageUrl": "/festivals/vrishabha_sankranti.jpg"
+  },
+  {
+    "id": "2027-05-16-mohini-ekadashi",
+    "date": "2027-05-16",
+    "month": "May",
+    "gregDate": "May 16, 2027, Sunday",
+    "name": "Mohini Ekadashi",
+    "greeting": "Happy Mohini Ekadashi!",
+    "hinduMonth": "Vaishakha, Shukla Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_with_goddess_lakshmi.jpg"
   },
   {
     "id": "2027-05-17-eid-al-adha",
@@ -678,8 +1054,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Eid al-Adha!",
     "hinduMonth": "based on Islamic calendar",
     "category": "Islamic",
-    "motif": "kalash",
-    "accentGradient": "from-emerald-600 via-teal-600 to-cyan-700"
+    "imageUrl": "/festivals/mosque.jpg"
   },
   {
     "id": "2027-05-17-bakrid",
@@ -690,8 +1065,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Bakrid!",
     "hinduMonth": "based on Islamic calendar",
     "category": "Islamic",
-    "motif": "kalash",
-    "accentGradient": "from-emerald-600 via-teal-600 to-cyan-700"
+    "imageUrl": "/festivals/mosque.jpg"
+  },
+  {
+    "id": "2027-05-18-narasimha-jayanti",
+    "date": "2027-05-18",
+    "month": "May",
+    "gregDate": "May 18, 2027, Tuesday",
+    "name": "Narasimha Jayanti",
+    "greeting": "Happy Narasimha Jayanti!",
+    "hinduMonth": "Vaishakha, Shukla Chaturdashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_narasimha.jpg"
   },
   {
     "id": "2027-05-20-buddha-purnima",
@@ -702,8 +1087,29 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Buddha Purnima!",
     "hinduMonth": "Vaishakha, Shukla Purnima",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/lord_buddha.jpg"
+  },
+  {
+    "id": "2027-05-20-vaishakha-purnima",
+    "date": "2027-05-20",
+    "month": "May",
+    "gregDate": "May 20, 2027, Thursday",
+    "name": "Vaishakha Purnima",
+    "greeting": "Happy Vaishakha Purnima!",
+    "hinduMonth": "Vaishakha, Shukla Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/purnima_arghya_blue_shirt_son_father_mother.jpg"
+  },
+  {
+    "id": "2027-05-21-narada-jayanti",
+    "date": "2027-05-21",
+    "month": "May",
+    "gregDate": "May 21, 2027, Friday",
+    "name": "Narada Jayanti",
+    "greeting": "Happy Narada Jayanti!",
+    "hinduMonth": "Jyeshtha, Krishna Pratipada",
+    "category": "Hindu",
+    "imageUrl": "/festivals/narada_muni.jpg"
   },
   {
     "id": "2027-05-31-world-no-tobacco-day",
@@ -714,8 +1120,40 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "World No Tobacco Day",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "Modern",
-    "motif": "kalash",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/world_no_tobacco_day.jpg"
+  },
+  {
+    "id": "2027-06-01-apara-ekadashi",
+    "date": "2027-06-01",
+    "month": "June",
+    "gregDate": "June 1, 2027, Tuesday",
+    "name": "Apara Ekadashi",
+    "greeting": "Happy Apara Ekadashi!",
+    "hinduMonth": "Jyeshtha, Krishna Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_with_goddess_lakshmi.jpg"
+  },
+  {
+    "id": "2027-06-04-vat-savitri-vrat",
+    "date": "2027-06-04",
+    "month": "June",
+    "gregDate": "June 4, 2027, Friday",
+    "name": "Vat Savitri Vrat",
+    "greeting": "Happy Vat Savitri Vrat!",
+    "hinduMonth": "Jyeshtha, Krishna Amavasya",
+    "category": "Hindu",
+    "imageUrl": "/festivals/vat_savitri_vrat_puja.jpg"
+  },
+  {
+    "id": "2027-06-04-shani-jayanti",
+    "date": "2027-06-04",
+    "month": "June",
+    "gregDate": "June 4, 2027, Friday",
+    "name": "Shani Jayanti",
+    "greeting": "Happy Shani Jayanti!",
+    "hinduMonth": "Jyeshtha, Krishna Amavasya",
+    "category": "Hindu",
+    "imageUrl": "/festivals/shani_dev.jpg"
   },
   {
     "id": "2027-06-05-world-environment-day",
@@ -726,8 +1164,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy World Environment Day!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "Modern",
-    "motif": "kalash",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/planting_saplings_on_environment_day.jpg"
   },
   {
     "id": "2027-06-06-al-hijra",
@@ -738,8 +1175,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Al-Hijra!",
     "hinduMonth": "based on Islamic calendar",
     "category": "Islamic",
-    "motif": "kalash",
-    "accentGradient": "from-emerald-600 via-teal-600 to-cyan-700"
+    "imageUrl": "/festivals/mosque.jpg"
   },
   {
     "id": "2027-06-06-islamic-new-year",
@@ -750,8 +1186,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Islamic New Year!",
     "hinduMonth": "based on Islamic calendar",
     "category": "Islamic",
-    "motif": "newyear",
-    "accentGradient": "from-emerald-600 via-teal-600 to-cyan-700"
+    "imageUrl": "/festivals/mosque.jpg"
   },
   {
     "id": "2027-06-07-maharana-pratap-jayanti",
@@ -762,8 +1197,29 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Maharana Pratap Jayanti!",
     "hinduMonth": "Jyeshtha, Shukla Tritiya",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/maharana_pratap.jpg"
+  },
+  {
+    "id": "2027-06-13-ganga-dussehra",
+    "date": "2027-06-13",
+    "month": "June",
+    "gregDate": "June 13, 2027, Sunday",
+    "name": "Ganga Dussehra",
+    "greeting": "Happy Ganga Dussehra!",
+    "hinduMonth": "Jyeshtha, Shukla Dashami",
+    "category": "Hindu",
+    "imageUrl": "/festivals/ganga_dussehra.jpg"
+  },
+  {
+    "id": "2027-06-14-nirjala-ekadashi",
+    "date": "2027-06-14",
+    "month": "June",
+    "gregDate": "June 14, 2027, Monday",
+    "name": "Nirjala Ekadashi",
+    "greeting": "Happy Nirjala Ekadashi!",
+    "hinduMonth": "Jyeshtha, Shukla Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_with_goddess_lakshmi.jpg"
   },
   {
     "id": "2027-06-15-day-of-ashura",
@@ -774,8 +1230,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Day of Ashura!",
     "hinduMonth": "based on Islamic calendar",
     "category": "Islamic",
-    "motif": "kalash",
-    "accentGradient": "from-emerald-600 via-teal-600 to-cyan-700"
+    "imageUrl": "/festivals/mosque.jpg"
   },
   {
     "id": "2027-06-15-muharram",
@@ -786,8 +1241,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Muharram!",
     "hinduMonth": "based on Islamic calendar",
     "category": "Islamic",
-    "motif": "kalash",
-    "accentGradient": "from-emerald-600 via-teal-600 to-cyan-700"
+    "imageUrl": "/festivals/mosque.jpg"
+  },
+  {
+    "id": "2027-06-15-mithuna-sankranti",
+    "date": "2027-06-15",
+    "month": "June",
+    "gregDate": "June 15, 2027, Tuesday",
+    "name": "Mithuna Sankranti",
+    "greeting": "Happy Mithuna Sankranti!",
+    "hinduMonth": "Vrishabha to Mithuna transit of Sun",
+    "category": "Hindu",
+    "imageUrl": "/festivals/mithuna_sankranti.jpg"
   },
   {
     "id": "2027-06-18-kabirdas-jayanti",
@@ -798,8 +1263,29 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Kabirdas Jayanti!",
     "hinduMonth": "Jyeshtha, Shukla Purnima",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/kabirdas.jpg"
+  },
+  {
+    "id": "2027-06-18-vat-purnima-vrat",
+    "date": "2027-06-18",
+    "month": "June",
+    "gregDate": "June 18, 2027, Friday",
+    "name": "Vat Purnima Vrat",
+    "greeting": "Happy Vat Purnima Vrat!",
+    "hinduMonth": "Jyeshtha, Shukla Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/ladies_doing_vat_tree_puja_on_vat_purnima.jpg"
+  },
+  {
+    "id": "2027-06-18-jyeshtha-purnima",
+    "date": "2027-06-18",
+    "month": "June",
+    "gregDate": "June 18, 2027, Friday",
+    "name": "Jyeshtha Purnima",
+    "greeting": "Happy Jyeshtha Purnima!",
+    "hinduMonth": "Jyeshtha, Shukla Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/purnima_arghya_lady_in_red_sari.jpg"
   },
   {
     "id": "2027-06-20-father-s-day",
@@ -810,8 +1296,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Father's Day!",
     "hinduMonth": "3rd Sunday of June",
     "category": "Modern",
-    "motif": "kalash",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/nanda_baba_with_krishna_balarama.jpg"
   },
   {
     "id": "2027-06-21-longest-day-of-year",
@@ -822,8 +1307,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Longest Day of Year!",
     "hinduMonth": "Astronomy Event",
     "category": "Hindu",
-    "motif": "kite_sun",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/landscape_summer_solstice.jpg"
   },
   {
     "id": "2027-06-21-international-yoga-day",
@@ -834,8 +1318,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy International Yoga Day!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "Modern",
-    "motif": "tricolor",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/yoga_meditation.jpg"
+  },
+  {
+    "id": "2027-06-30-yogini-ekadashi",
+    "date": "2027-06-30",
+    "month": "June",
+    "gregDate": "June 30, 2027, Wednesday",
+    "name": "Yogini Ekadashi",
+    "greeting": "Happy Yogini Ekadashi!",
+    "hinduMonth": "Ashadha, Krishna Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_with_goddess_lakshmi.jpg"
   },
   {
     "id": "2027-07-05-jagannath-rathyatra",
@@ -846,8 +1340,40 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Jagannath Rathyatra!",
     "hinduMonth": "Ashadha, Shukla Dwitiya",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/jagannath_chariots_pulled_by_devotees_during_ratha_yatra.jpg"
+  },
+  {
+    "id": "2027-07-14-devshayani-ekadashi",
+    "date": "2027-07-14",
+    "month": "July",
+    "gregDate": "July 14, 2027, Wednesday",
+    "name": "Devshayani Ekadashi",
+    "greeting": "Happy Devshayani Ekadashi!",
+    "hinduMonth": "Ashadha, Shukla Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/devshayani_ekadashi.jpg"
+  },
+  {
+    "id": "2027-07-17-karka-sankranti",
+    "date": "2027-07-17",
+    "month": "July",
+    "gregDate": "July 17, 2027, Saturday",
+    "name": "Karka Sankranti",
+    "greeting": "Happy Karka Sankranti!",
+    "hinduMonth": "Mithuna to Karka transit of Sun",
+    "category": "Hindu",
+    "imageUrl": "/festivals/karka_sankranti_surya_dev.jpg"
+  },
+  {
+    "id": "2027-07-17-simhasta-kumbha-nashik",
+    "date": "2027-07-17",
+    "month": "July",
+    "gregDate": "July 17, 2027, Saturday",
+    "name": "Simhasta Kumbha @Nashik",
+    "greeting": "Happy Simhasta Kumbha @Nashik!",
+    "hinduMonth": "Karka Surya and Simha Guru",
+    "category": "Hindu",
+    "imageUrl": "/festivals/kumbha_mela_bathing.jpg"
   },
   {
     "id": "2027-07-18-guru-purnima",
@@ -858,8 +1384,51 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Guru Purnima!",
     "hinduMonth": "Ashadha, Shukla Purnima",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/guru_purnima.jpg"
+  },
+  {
+    "id": "2027-07-18-chandra-grahan-upachchaya",
+    "date": "2027-07-18",
+    "month": "July",
+    "gregDate": "July 18, 2027, Sunday",
+    "name": "Chandra Grahan *Upachchaya",
+    "greeting": "Happy Chandra Grahan *Upachchaya!",
+    "hinduMonth": "occurs during Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/vishnu_rahu_chakra_beheading.jpg"
+  },
+  {
+    "id": "2027-07-18-ashadha-purnima",
+    "date": "2027-07-18",
+    "month": "July",
+    "gregDate": "July 18, 2027, Sunday",
+    "name": "Ashadha Purnima",
+    "greeting": "Happy Ashadha Purnima!",
+    "hinduMonth": "Ashadha, Shukla Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/purnima_arghya_lady_in_red_sari.jpg"
+  },
+  {
+    "id": "2027-07-29-kamika-ekadashi",
+    "date": "2027-07-29",
+    "month": "July",
+    "gregDate": "July 29, 2027, Thursday",
+    "name": "Kamika Ekadashi",
+    "greeting": "Happy Kamika Ekadashi!",
+    "hinduMonth": "Shravana, Krishna Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_sleeping.jpg"
+  },
+  {
+    "id": "2027-07-30-gauna-kamika-ekadashi",
+    "date": "2027-07-30",
+    "month": "July",
+    "gregDate": "July 30, 2027, Friday",
+    "name": "Gauna Kamika Ekadashi",
+    "greeting": "Happy Gauna Kamika Ekadashi!",
+    "hinduMonth": "Shravana, Krishna Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_sleeping.jpg"
   },
   {
     "id": "2027-08-01-friendship-day",
@@ -870,8 +1439,51 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Friendship Day!",
     "hinduMonth": "1st Sunday of August",
     "category": "Modern",
-    "motif": "kalash",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/krishna_with_sudama.jpg"
+  },
+  {
+    "id": "2027-08-02-somavati-amavasya",
+    "date": "2027-08-02",
+    "month": "August",
+    "gregDate": "August 2, 2027, Monday",
+    "name": "Somavati Amavasya",
+    "greeting": "Somavati Amavasya",
+    "hinduMonth": "Shravana, Krishna Amavasya",
+    "category": "Hindu",
+    "imageUrl": "/festivals/amavasya_cloudy_moon.jpg"
+  },
+  {
+    "id": "2027-08-02-surya-grahan-purna",
+    "date": "2027-08-02",
+    "month": "August",
+    "gregDate": "August 2, 2027, Monday",
+    "name": "Surya Grahan *Purna",
+    "greeting": "Happy Surya Grahan *Purna!",
+    "hinduMonth": "occurs during Amavasya",
+    "category": "Hindu",
+    "imageUrl": "/festivals/vishnu_rahu_chakra_beheading.jpg"
+  },
+  {
+    "id": "2027-08-04-hariyali-teej",
+    "date": "2027-08-04",
+    "month": "August",
+    "gregDate": "August 4, 2027, Wednesday",
+    "name": "Hariyali Teej",
+    "greeting": "Happy Hariyali Teej!",
+    "hinduMonth": "Shravana, Shukla Tritiya",
+    "category": "Hindu",
+    "imageUrl": "/festivals/hariyali_teej.jpg"
+  },
+  {
+    "id": "2027-08-06-nag-panchami",
+    "date": "2027-08-06",
+    "month": "August",
+    "gregDate": "August 6, 2027, Friday",
+    "name": "Nag Panchami",
+    "greeting": "Happy Nag Panchami!",
+    "hinduMonth": "Shravana, Shukla Panchami",
+    "category": "Hindu",
+    "imageUrl": "/festivals/nag_panchami_puja.jpg"
   },
   {
     "id": "2027-08-08-tulsidas-jayanti",
@@ -882,8 +1494,29 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Tulsidas Jayanti!",
     "hinduMonth": "Shravana, Shukla Saptami",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/tulsidas.jpg"
+  },
+  {
+    "id": "2027-08-12-shravana-putrada-ekadashi",
+    "date": "2027-08-12",
+    "month": "August",
+    "gregDate": "August 12, 2027, Thursday",
+    "name": "Shravana Putrada Ekadashi",
+    "greeting": "Happy Shravana Putrada Ekadashi!",
+    "hinduMonth": "Shravana, Shukla Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_sleeping.jpg"
+  },
+  {
+    "id": "2027-08-13-varalakshmi-vrat",
+    "date": "2027-08-13",
+    "month": "August",
+    "gregDate": "August 13, 2027, Friday",
+    "name": "Varalakshmi Vrat",
+    "greeting": "Happy Varalakshmi Vrat!",
+    "hinduMonth": "Friday before Shravana Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/vara_lakshmi.jpg"
   },
   {
     "id": "2027-08-15-independence-day",
@@ -894,8 +1527,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Independence Day!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "National",
-    "motif": "tricolor",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/independence_day.jpg"
   },
   {
     "id": "2027-08-15-milad-un-nabi",
@@ -906,8 +1538,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Milad un-Nabi!",
     "hinduMonth": "based on Islamic calendar",
     "category": "Islamic",
-    "motif": "kalash",
-    "accentGradient": "from-emerald-600 via-teal-600 to-cyan-700"
+    "imageUrl": "/festivals/mosque.jpg"
   },
   {
     "id": "2027-08-15-eid-e-milad",
@@ -918,8 +1549,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Eid-e-Milad!",
     "hinduMonth": "based on Islamic calendar",
     "category": "Islamic",
-    "motif": "kalash",
-    "accentGradient": "from-emerald-600 via-teal-600 to-cyan-700"
+    "imageUrl": "/festivals/mosque.jpg"
   },
   {
     "id": "2027-08-17-raksha-bandhan",
@@ -930,8 +1560,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Raksha Bandhan!",
     "hinduMonth": "Shravana, Shukla Purnima",
     "category": "Hindu",
-    "motif": "rakhi",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/raksha_bandhan.jpg"
   },
   {
     "id": "2027-08-17-rakhi",
@@ -942,8 +1571,73 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Rakhi!",
     "hinduMonth": "Shravana, Shukla Purnima",
     "category": "Hindu",
-    "motif": "rakhi",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/raksha_bandhan.jpg"
+  },
+  {
+    "id": "2027-08-17-gayatri-jayanti",
+    "date": "2027-08-17",
+    "month": "August",
+    "gregDate": "August 17, 2027, Tuesday",
+    "name": "Gayatri Jayanti",
+    "greeting": "Happy Gayatri Jayanti!",
+    "hinduMonth": "Shravana, Shukla Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/goddess_gayatri.jpg"
+  },
+  {
+    "id": "2027-08-17-simha-sankranti",
+    "date": "2027-08-17",
+    "month": "August",
+    "gregDate": "August 17, 2027, Tuesday",
+    "name": "Simha Sankranti",
+    "greeting": "Happy Simha Sankranti!",
+    "hinduMonth": "Karka to Simha transit of Sun",
+    "category": "Hindu",
+    "imageUrl": "/festivals/simha_sankranti.jpg"
+  },
+  {
+    "id": "2027-08-17-chandra-grahan-upachchaya",
+    "date": "2027-08-17",
+    "month": "August",
+    "gregDate": "August 17, 2027, Tuesday",
+    "name": "Chandra Grahan *Upachchaya",
+    "greeting": "Happy Chandra Grahan *Upachchaya!",
+    "hinduMonth": "occurs during Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/vishnu_rahu_chakra_beheading.jpg"
+  },
+  {
+    "id": "2027-08-17-simhasta-kumbha-ends-nashik",
+    "date": "2027-08-17",
+    "month": "August",
+    "gregDate": "August 17, 2027, Tuesday",
+    "name": "Simhasta Kumbha ends @Nashik",
+    "greeting": "Happy Simhasta Kumbha ends @Nashik!",
+    "hinduMonth": "Karka Surya and Simha Guru",
+    "category": "Hindu",
+    "imageUrl": "/festivals/kumbha_mela_bathing.jpg"
+  },
+  {
+    "id": "2027-08-17-shravana-purnima",
+    "date": "2027-08-17",
+    "month": "August",
+    "gregDate": "August 17, 2027, Tuesday",
+    "name": "Shravana Purnima",
+    "greeting": "Happy Shravana Purnima!",
+    "hinduMonth": "Shravana, Shukla Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/purnima_arghya_lady_in_red_sari.jpg"
+  },
+  {
+    "id": "2027-08-20-kajari-teej",
+    "date": "2027-08-20",
+    "month": "August",
+    "gregDate": "August 20, 2027, Friday",
+    "name": "Kajari Teej",
+    "greeting": "Happy Kajari Teej!",
+    "hinduMonth": "Bhadrapada, Krishna Tritiya",
+    "category": "Hindu",
+    "imageUrl": "/festivals/kajari_teej.jpg"
   },
   {
     "id": "2027-08-25-krishna-janmashtami",
@@ -954,8 +1648,29 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Krishna Janmashtami!",
     "hinduMonth": "Bhadrapada, Krishna Ashtami",
     "category": "Hindu",
-    "motif": "flute",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/krishna_janmashtami.jpg"
+  },
+  {
+    "id": "2027-08-28-aja-ekadashi",
+    "date": "2027-08-28",
+    "month": "August",
+    "gregDate": "August 28, 2027, Saturday",
+    "name": "Aja Ekadashi",
+    "greeting": "Happy Aja Ekadashi!",
+    "hinduMonth": "Bhadrapada, Krishna Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_sleeping.jpg"
+  },
+  {
+    "id": "2027-09-03-hartalika-teej",
+    "date": "2027-09-03",
+    "month": "September",
+    "gregDate": "September 3, 2027, Friday",
+    "name": "Hartalika Teej",
+    "greeting": "Happy Hartalika Teej!",
+    "hinduMonth": "Bhadrapada, Shukla Tritiya",
+    "category": "Hindu",
+    "imageUrl": "/festivals/hartalika_teej.jpg"
   },
   {
     "id": "2027-09-04-ganesh-chaturthi",
@@ -966,8 +1681,29 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Ganesh Chaturthi!",
     "hinduMonth": "Bhadrapada, Shukla Chaturthi",
     "category": "Hindu",
-    "motif": "ganesha",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/ganesha_chaturthi_puja.jpg"
+  },
+  {
+    "id": "2027-09-04-rishi-panchami",
+    "date": "2027-09-04",
+    "month": "September",
+    "gregDate": "September 4, 2027, Saturday",
+    "name": "Rishi Panchami",
+    "greeting": "Happy Rishi Panchami!",
+    "hinduMonth": "Bhadrapada, Shukla Panchami",
+    "category": "Hindu",
+    "imageUrl": "/festivals/saptarishi.jpg"
+  },
+  {
+    "id": "2027-09-04-agastya-arghya",
+    "date": "2027-09-04",
+    "month": "September",
+    "gregDate": "September 4, 2027, Saturday",
+    "name": "Agastya Arghya",
+    "greeting": "Happy Agastya Arghya!",
+    "hinduMonth": "based on Astronomy calculations",
+    "category": "Hindu",
+    "imageUrl": "/festivals/agastya_rishi.jpg"
   },
   {
     "id": "2027-09-05-teachers-day",
@@ -978,8 +1714,40 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Teachers' Day!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "Modern",
-    "motif": "tricolor",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/sarvepalli_radhakrishnan.jpg"
+  },
+  {
+    "id": "2027-09-06-balarama-jayanti",
+    "date": "2027-09-06",
+    "month": "September",
+    "gregDate": "September 6, 2027, Monday",
+    "name": "Balarama Jayanti",
+    "greeting": "Happy Balarama Jayanti!",
+    "hinduMonth": "Bhadrapada, Shukla Shashthi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_balarama.jpg"
+  },
+  {
+    "id": "2027-09-08-radha-ashtami",
+    "date": "2027-09-08",
+    "month": "September",
+    "gregDate": "September 8, 2027, Wednesday",
+    "name": "Radha Ashtami",
+    "greeting": "Happy Radha Ashtami!",
+    "hinduMonth": "Bhadrapada, Shukla Ashtami",
+    "category": "Hindu",
+    "imageUrl": "/festivals/goddess_radha_rani.jpg"
+  },
+  {
+    "id": "2027-09-11-parsva-ekadashi",
+    "date": "2027-09-11",
+    "month": "September",
+    "gregDate": "September 11, 2027, Saturday",
+    "name": "Parsva Ekadashi",
+    "greeting": "Happy Parsva Ekadashi!",
+    "hinduMonth": "Bhadrapada, Shukla Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/parivartini_ekadashi.jpg"
   },
   {
     "id": "2027-09-12-onam",
@@ -990,8 +1758,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Onam!",
     "hinduMonth": "Sun in Simha & Shravana Nakshatra",
     "category": "Hindu",
-    "motif": "kalash",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/onam.jpg"
   },
   {
     "id": "2027-09-14-hindi-diwas",
@@ -1002,8 +1769,29 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Hindi Diwas!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "Modern",
-    "motif": "tricolor",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/hindi_diwas.jpg"
+  },
+  {
+    "id": "2027-09-14-ganesh-visarjan",
+    "date": "2027-09-14",
+    "month": "September",
+    "gregDate": "September 14, 2027, Tuesday",
+    "name": "Ganesh Visarjan",
+    "greeting": "Happy Ganesh Visarjan!",
+    "hinduMonth": "Bhadrapada, Shukla Chaturdashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/ganesh_visarjan.jpg"
+  },
+  {
+    "id": "2027-09-14-anant-chaturdashi",
+    "date": "2027-09-14",
+    "month": "September",
+    "gregDate": "September 14, 2027, Tuesday",
+    "name": "Anant Chaturdashi",
+    "greeting": "Happy Anant Chaturdashi!",
+    "hinduMonth": "Bhadrapada, Shukla Chaturdashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_sitting_kshirasagar.jpg"
   },
   {
     "id": "2027-09-15-visvesvaraya-jayanti",
@@ -1014,8 +1802,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Visvesvaraya Jayanti!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "National",
-    "motif": "kalash",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/mokshagundam_vishveshvarya.jpg"
   },
   {
     "id": "2027-09-15-engineer-s-day",
@@ -1026,8 +1813,51 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Engineer's Day!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "Modern",
-    "motif": "tricolor",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/happy_engineers_day.jpg"
+  },
+  {
+    "id": "2027-09-15-bhadrapada-purnima",
+    "date": "2027-09-15",
+    "month": "September",
+    "gregDate": "September 15, 2027, Wednesday",
+    "name": "Bhadrapada Purnima",
+    "greeting": "Happy Bhadrapada Purnima!",
+    "hinduMonth": "Bhadrapada, Shukla Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/purnima_arghya_lady_in_red_sari.jpg"
+  },
+  {
+    "id": "2027-09-16-pitrupaksha-begins",
+    "date": "2027-09-16",
+    "month": "September",
+    "gregDate": "September 16, 2027, Thursday",
+    "name": "Pitrupaksha Begins",
+    "greeting": "Happy Pitrupaksha Begins!",
+    "hinduMonth": "Ashwina, Krishna Pratipada",
+    "category": "Hindu",
+    "imageUrl": "/festivals/pitru_paksha_panditji.jpg"
+  },
+  {
+    "id": "2027-09-17-vishwakarma-puja",
+    "date": "2027-09-17",
+    "month": "September",
+    "gregDate": "September 17, 2027, Friday",
+    "name": "Vishwakarma Puja",
+    "greeting": "Happy Vishwakarma Puja!",
+    "hinduMonth": "on Kanya Sankranti day",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishwakarma.jpg"
+  },
+  {
+    "id": "2027-09-17-kanya-sankranti",
+    "date": "2027-09-17",
+    "month": "September",
+    "gregDate": "September 17, 2027, Friday",
+    "name": "Kanya Sankranti",
+    "greeting": "Happy Kanya Sankranti!",
+    "hinduMonth": "Simha to Kanya transit of Sun",
+    "category": "Hindu",
+    "imageUrl": "/festivals/kanya_sankranti.jpg"
   },
   {
     "id": "2027-09-23-autumnal-equinox",
@@ -1038,8 +1868,29 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Autumnal Equinox!",
     "hinduMonth": "Astronomy Event",
     "category": "Hindu",
-    "motif": "kite_sun",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/equinox.jpg"
+  },
+  {
+    "id": "2027-09-26-indira-ekadashi",
+    "date": "2027-09-26",
+    "month": "September",
+    "gregDate": "September 26, 2027, Sunday",
+    "name": "Indira Ekadashi",
+    "greeting": "Happy Indira Ekadashi!",
+    "hinduMonth": "Ashwina, Krishna Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/parivartini_ekadashi.jpg"
+  },
+  {
+    "id": "2027-09-29-sarva-pitru-amavasya",
+    "date": "2027-09-29",
+    "month": "September",
+    "gregDate": "September 29, 2027, Wednesday",
+    "name": "Sarva Pitru Amavasya",
+    "greeting": "Sarva Pitru Amavasya",
+    "hinduMonth": "Ashwina, Krishna Amavasya",
+    "category": "Hindu",
+    "imageUrl": "/festivals/sarvapitru_amavasya.jpg"
   },
   {
     "id": "2027-09-30-maharaja-agrasen-jayanti",
@@ -1050,8 +1901,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Maharaja Agrasen Jayanti!",
     "hinduMonth": "Ashwina, Shukla Pratipada",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/maharaja_agrasena.jpg"
+  },
+  {
+    "id": "2027-09-30-navratri-begins",
+    "date": "2027-09-30",
+    "month": "September",
+    "gregDate": "September 30, 2027, Thursday",
+    "name": "Navratri Begins",
+    "greeting": "Happy Navratri Begins!",
+    "hinduMonth": "Ashwina, Shukla Pratipada",
+    "category": "Hindu",
+    "imageUrl": "/festivals/navratri_begins.jpg"
   },
   {
     "id": "2027-10-02-gandhi-jayanti",
@@ -1062,8 +1923,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Gandhi Jayanti!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "National",
-    "motif": "tricolor",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/gandhi_walking.jpg"
+  },
+  {
+    "id": "2027-10-06-saraswati-avahan",
+    "date": "2027-10-06",
+    "month": "October",
+    "gregDate": "October 6, 2027, Wednesday",
+    "name": "Saraswati Avahan",
+    "greeting": "Happy Saraswati Avahan!",
+    "hinduMonth": "Ashwina, Mula Nakshatra",
+    "category": "Hindu",
+    "imageUrl": "/festivals/saraswati_avahan.jpg"
   },
   {
     "id": "2027-10-07-durga-ashtami",
@@ -1074,8 +1945,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Durga Ashtami!",
     "hinduMonth": "Ashwina, Shukla Ashtami",
     "category": "Hindu",
-    "motif": "kalash",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/navratri_durga_utsava.jpg"
+  },
+  {
+    "id": "2027-10-07-saraswati-puja",
+    "date": "2027-10-07",
+    "month": "October",
+    "gregDate": "October 7, 2027, Thursday",
+    "name": "Saraswati Puja",
+    "greeting": "Happy Saraswati Puja!",
+    "hinduMonth": "Ashwina, Purva Ashadha Nakshatra",
+    "category": "Hindu",
+    "imageUrl": "/festivals/saraswati_puja.jpg"
   },
   {
     "id": "2027-10-08-maha-navami",
@@ -1086,8 +1967,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Maha Navami!",
     "hinduMonth": "Ashwina, Shukla Navami",
     "category": "Hindu",
-    "motif": "kalash",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/maha_navami.jpg"
   },
   {
     "id": "2027-10-09-dussehra",
@@ -1098,8 +1978,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Dussehra!",
     "hinduMonth": "Ashwina, Shukla Dashami",
     "category": "Hindu",
-    "motif": "dhanush",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/vijayadashami.jpg"
+  },
+  {
+    "id": "2027-10-09-vijayadashami",
+    "date": "2027-10-09",
+    "month": "October",
+    "gregDate": "October 9, 2027, Saturday",
+    "name": "Vijayadashami",
+    "greeting": "Happy Vijayadashami!",
+    "hinduMonth": "Ashwina, Shukla Dashami",
+    "category": "Hindu",
+    "imageUrl": "/festivals/vijayadashami.jpg"
   },
   {
     "id": "2027-10-10-madhvacharya-jayanti",
@@ -1110,8 +2000,40 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Madhvacharya Jayanti!",
     "hinduMonth": "Ashwina, Shukla Dashami",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/shri_madhvacharya.jpg"
+  },
+  {
+    "id": "2027-10-11-papankusha-ekadashi",
+    "date": "2027-10-11",
+    "month": "October",
+    "gregDate": "October 11, 2027, Monday",
+    "name": "Papankusha Ekadashi",
+    "greeting": "Happy Papankusha Ekadashi!",
+    "hinduMonth": "Ashwina, Shukla Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/parivartini_ekadashi.jpg"
+  },
+  {
+    "id": "2027-10-14-kojagara-puja",
+    "date": "2027-10-14",
+    "month": "October",
+    "gregDate": "October 14, 2027, Thursday",
+    "name": "Kojagara Puja",
+    "greeting": "Happy Kojagara Puja!",
+    "hinduMonth": "Ashwina, Shukla Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/goddess_lakshmi.png"
+  },
+  {
+    "id": "2027-10-14-sharad-purnima",
+    "date": "2027-10-14",
+    "month": "October",
+    "gregDate": "October 14, 2027, Thursday",
+    "name": "Sharad Purnima",
+    "greeting": "Happy Sharad Purnima!",
+    "hinduMonth": "Ashwina, Shukla Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/sharad_purnima_maha_raas.jpg"
   },
   {
     "id": "2027-10-15-valmiki-jayanti",
@@ -1122,8 +2044,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Valmiki Jayanti!",
     "hinduMonth": "Ashwina, Shukla Purnima",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/maharshi_valmiki.jpg"
   },
   {
     "id": "2027-10-15-meerabai-jayanti",
@@ -1134,8 +2055,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Meerabai Jayanti!",
     "hinduMonth": "Ashwina, Shukla Purnima",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/meerabai.jpg"
+  },
+  {
+    "id": "2027-10-15-ashwina-purnima",
+    "date": "2027-10-15",
+    "month": "October",
+    "gregDate": "October 15, 2027, Friday",
+    "name": "Ashwina Purnima",
+    "greeting": "Happy Ashwina Purnima!",
+    "hinduMonth": "Ashwina, Shukla Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/purnima_arghya_lady_in_red_sari.jpg"
   },
   {
     "id": "2027-10-18-karwa-chauth",
@@ -1146,8 +2077,73 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Karwa Chauth!",
     "hinduMonth": "Kartika, Krishna Chaturthi",
     "category": "Hindu",
-    "motif": "kalash",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/wife_sighting_husband_karwa_chauth.jpg"
+  },
+  {
+    "id": "2027-10-18-tula-sankranti",
+    "date": "2027-10-18",
+    "month": "October",
+    "gregDate": "October 18, 2027, Monday",
+    "name": "Tula Sankranti",
+    "greeting": "Happy Tula Sankranti!",
+    "hinduMonth": "Kanya to Tula transit of Sun",
+    "category": "Hindu",
+    "imageUrl": "/festivals/tula_sankranti.jpg"
+  },
+  {
+    "id": "2027-10-22-ahoi-ashtami",
+    "date": "2027-10-22",
+    "month": "October",
+    "gregDate": "October 22, 2027, Friday",
+    "name": "Ahoi Ashtami",
+    "greeting": "Happy Ahoi Ashtami!",
+    "hinduMonth": "Kartika, Krishna Ashtami",
+    "category": "Hindu",
+    "imageUrl": "/festivals/ahoi_ashtami.jpg"
+  },
+  {
+    "id": "2027-10-25-rama-ekadashi",
+    "date": "2027-10-25",
+    "month": "October",
+    "gregDate": "October 25, 2027, Monday",
+    "name": "Rama Ekadashi",
+    "greeting": "Happy Rama Ekadashi!",
+    "hinduMonth": "Kartika, Krishna Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/parivartini_ekadashi.jpg"
+  },
+  {
+    "id": "2027-10-26-govatsa-dwadashi",
+    "date": "2027-10-26",
+    "month": "October",
+    "gregDate": "October 26, 2027, Tuesday",
+    "name": "Govatsa Dwadashi",
+    "greeting": "Happy Govatsa Dwadashi!",
+    "hinduMonth": "Kartika, Krishna Dwadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/govatsa_dwadashi.jpg"
+  },
+  {
+    "id": "2027-10-27-dhanteras",
+    "date": "2027-10-27",
+    "month": "October",
+    "gregDate": "October 27, 2027, Wednesday",
+    "name": "Dhanteras",
+    "greeting": "Happy Dhanteras!",
+    "hinduMonth": "Kartika, Krishna Trayodashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/dhanteras_lakshmi_puja.jpg"
+  },
+  {
+    "id": "2027-10-27-kali-chaudas",
+    "date": "2027-10-27",
+    "month": "October",
+    "gregDate": "October 27, 2027, Wednesday",
+    "name": "Kali Chaudas",
+    "greeting": "Happy Kali Chaudas!",
+    "hinduMonth": "Kartika, Krishna Chaturdashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/goddess_kalaratri.jpg"
   },
   {
     "id": "2027-10-28-narak-chaturdashi",
@@ -1158,8 +2154,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Narak Chaturdashi!",
     "hinduMonth": "Kartika, Krishna Chaturdashi",
     "category": "Hindu",
-    "motif": "diya",
-    "accentGradient": "from-amber-500 via-orange-500 to-rose-600"
+    "imageUrl": "/festivals/abhyang_snan.jpg"
   },
   {
     "id": "2027-10-29-lakshmi-puja",
@@ -1170,8 +2165,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Lakshmi Puja!",
     "hinduMonth": "Kartika, Krishna Amavasya",
     "category": "Hindu",
-    "motif": "diya",
-    "accentGradient": "from-amber-500 via-orange-500 to-rose-600"
+    "imageUrl": "/festivals/lakshmi_ganesha_saraswati_puja.jpg"
   },
   {
     "id": "2027-10-29-diwali",
@@ -1182,8 +2176,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Diwali!",
     "hinduMonth": "Kartika, Krishna Amavasya",
     "category": "Hindu",
-    "motif": "diya",
-    "accentGradient": "from-amber-500 via-orange-500 to-rose-600"
+    "imageUrl": "/festivals/lakshmi_ganesha_saraswati_puja.jpg"
   },
   {
     "id": "2027-10-30-govardhan-puja",
@@ -1194,8 +2187,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Govardhan Puja!",
     "hinduMonth": "Kartika, Shukla Pratipada",
     "category": "Hindu",
-    "motif": "diya",
-    "accentGradient": "from-amber-500 via-orange-500 to-rose-600"
+    "imageUrl": "/festivals/krishna_lifting_govardhan.jpg"
   },
   {
     "id": "2027-10-31-bhaiya-dooj",
@@ -1206,8 +2198,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Bhaiya Dooj!",
     "hinduMonth": "Kartika, Shukla Dwitiya",
     "category": "Hindu",
-    "motif": "diya",
-    "accentGradient": "from-amber-500 via-orange-500 to-rose-600"
+    "imageUrl": "/festivals/bhaiya_dooj_tilak.jpg"
   },
   {
     "id": "2027-11-04-chhath-puja",
@@ -1218,8 +2209,40 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Chhath Puja!",
     "hinduMonth": "Kartika, Shukla Shashthi",
     "category": "Hindu",
-    "motif": "kite_sun",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/chhath_puja_arghya.jpg"
+  },
+  {
+    "id": "2027-11-08-kansa-vadh",
+    "date": "2027-11-08",
+    "month": "November",
+    "gregDate": "November 8, 2027, Monday",
+    "name": "Kansa Vadh",
+    "greeting": "Happy Kansa Vadh!",
+    "hinduMonth": "Kartika, Shukla Dashami",
+    "category": "Hindu",
+    "imageUrl": "/festivals/kansa_vadh.jpg"
+  },
+  {
+    "id": "2027-11-10-devutthana-ekadashi",
+    "date": "2027-11-10",
+    "month": "November",
+    "gregDate": "November 10, 2027, Wednesday",
+    "name": "Devutthana Ekadashi",
+    "greeting": "Happy Devutthana Ekadashi!",
+    "hinduMonth": "Kartika, Shukla Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/prabodhini_ekadashi.jpg"
+  },
+  {
+    "id": "2027-11-11-tulasi-vivah",
+    "date": "2027-11-11",
+    "month": "November",
+    "gregDate": "November 11, 2027, Thursday",
+    "name": "Tulasi Vivah",
+    "greeting": "Happy Tulasi Vivah!",
+    "hinduMonth": "Kartika, Shukla Dwadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/tulasi_vivah.jpg"
   },
   {
     "id": "2027-11-14-guru-nanak-jayanti",
@@ -1230,8 +2253,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Guru Nanak Jayanti!",
     "hinduMonth": "Kartika, Shukla Purnima",
     "category": "Hindu",
-    "motif": "om",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/guru_nanak.jpg"
   },
   {
     "id": "2027-11-14-nehru-jayanti",
@@ -1242,8 +2264,7 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Nehru Jayanti!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "National",
-    "motif": "tricolor",
-    "accentGradient": "from-orange-500 via-slate-100 to-emerald-600"
+    "imageUrl": "/festivals/jawaharlal_nehru.jpg"
   },
   {
     "id": "2027-11-14-children-s-day",
@@ -1254,8 +2275,51 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Children's Day!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "Modern",
-    "motif": "kalash",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/happy_childrens_day.jpg"
+  },
+  {
+    "id": "2027-11-14-kartika-purnima",
+    "date": "2027-11-14",
+    "month": "November",
+    "gregDate": "November 14, 2027, Sunday",
+    "name": "Kartika Purnima",
+    "greeting": "Happy Kartika Purnima!",
+    "hinduMonth": "Kartika, Shukla Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/purnima_arghya_lady_in_red_sari.jpg"
+  },
+  {
+    "id": "2027-11-17-vrishchika-sankranti",
+    "date": "2027-11-17",
+    "month": "November",
+    "gregDate": "November 17, 2027, Wednesday",
+    "name": "Vrishchika Sankranti",
+    "greeting": "Happy Vrishchika Sankranti!",
+    "hinduMonth": "Tula to Vrishchika transit of Sun",
+    "category": "Hindu",
+    "imageUrl": "/festivals/vrishchika_sankranti.jpg"
+  },
+  {
+    "id": "2027-11-20-kalabhairav-jayanti",
+    "date": "2027-11-20",
+    "month": "November",
+    "gregDate": "November 20, 2027, Saturday",
+    "name": "Kalabhairav Jayanti",
+    "greeting": "Happy Kalabhairav Jayanti!",
+    "hinduMonth": "Margashirsha, Krishna Ashtami",
+    "category": "Hindu",
+    "imageUrl": "/festivals/kalabhairava.jpg"
+  },
+  {
+    "id": "2027-11-24-utpanna-ekadashi",
+    "date": "2027-11-24",
+    "month": "November",
+    "gregDate": "November 24, 2027, Wednesday",
+    "name": "Utpanna Ekadashi",
+    "greeting": "Happy Utpanna Ekadashi!",
+    "hinduMonth": "Margashirsha, Krishna Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/utpanna_ekadashi.jpg"
   },
   {
     "id": "2027-12-01-world-aids-day",
@@ -1266,8 +2330,40 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "World AIDS Day",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "Modern",
-    "motif": "kalash",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/world_aids_day.jpg"
+  },
+  {
+    "id": "2027-12-03-vivah-panchami",
+    "date": "2027-12-03",
+    "month": "December",
+    "gregDate": "December 3, 2027, Friday",
+    "name": "Vivah Panchami",
+    "greeting": "Happy Vivah Panchami!",
+    "hinduMonth": "Margashirsha, Shukla Panchami",
+    "category": "Hindu",
+    "imageUrl": "/festivals/vivah_panchami.jpg"
+  },
+  {
+    "id": "2027-12-09-gita-jayanti",
+    "date": "2027-12-09",
+    "month": "December",
+    "gregDate": "December 9, 2027, Thursday",
+    "name": "Gita Jayanti",
+    "greeting": "Happy Gita Jayanti!",
+    "hinduMonth": "Margashirsha, Shukla Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/gita_jayanti.jpg"
+  },
+  {
+    "id": "2027-12-09-mokshada-ekadashi",
+    "date": "2027-12-09",
+    "month": "December",
+    "gregDate": "December 9, 2027, Thursday",
+    "name": "Mokshada Ekadashi",
+    "greeting": "Happy Mokshada Ekadashi!",
+    "hinduMonth": "Margashirsha, Shukla Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_with_goddess_lakshmi.jpg"
   },
   {
     "id": "2027-12-12-hazarat-ali-s-birthday",
@@ -1278,8 +2374,40 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Hazarat Ali's Birthday!",
     "hinduMonth": "based on Islamic calendar",
     "category": "Islamic",
-    "motif": "kalash",
-    "accentGradient": "from-emerald-600 via-teal-600 to-cyan-700"
+    "imageUrl": "/festivals/mosque.jpg"
+  },
+  {
+    "id": "2027-12-13-dattatreya-jayanti",
+    "date": "2027-12-13",
+    "month": "December",
+    "gregDate": "December 13, 2027, Monday",
+    "name": "Dattatreya Jayanti",
+    "greeting": "Happy Dattatreya Jayanti!",
+    "hinduMonth": "Margashirsha, Shukla Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_dattatreya.jpg"
+  },
+  {
+    "id": "2027-12-13-margashirsha-purnima",
+    "date": "2027-12-13",
+    "month": "December",
+    "gregDate": "December 13, 2027, Monday",
+    "name": "Margashirsha Purnima",
+    "greeting": "Happy Margashirsha Purnima!",
+    "hinduMonth": "Margashirsha, Shukla Purnima",
+    "category": "Hindu",
+    "imageUrl": "/festivals/purnima_arghya_lady_in_red_sari.jpg"
+  },
+  {
+    "id": "2027-12-16-dhanu-sankranti",
+    "date": "2027-12-16",
+    "month": "December",
+    "gregDate": "December 16, 2027, Thursday",
+    "name": "Dhanu Sankranti",
+    "greeting": "Happy Dhanu Sankranti!",
+    "hinduMonth": "Vrishchika to Dhanu transit of Sun",
+    "category": "Hindu",
+    "imageUrl": "/festivals/dhanu_sankranti.jpg"
   },
   {
     "id": "2027-12-22-shortest-day-of-year",
@@ -1290,8 +2418,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Happy Shortest Day of Year!",
     "hinduMonth": "Astronomy Event",
     "category": "Hindu",
-    "motif": "kite_sun",
-    "accentGradient": "from-amber-500 via-orange-500 to-indigo-600"
+    "imageUrl": "/festivals/landscape_winter_solstice.jpg"
+  },
+  {
+    "id": "2027-12-23-saphala-ekadashi",
+    "date": "2027-12-23",
+    "month": "December",
+    "gregDate": "December 23, 2027, Thursday",
+    "name": "Saphala Ekadashi",
+    "greeting": "Happy Saphala Ekadashi!",
+    "hinduMonth": "Pausha, Krishna Ekadashi",
+    "category": "Hindu",
+    "imageUrl": "/festivals/lord_vishnu_with_goddess_lakshmi.jpg"
   },
   {
     "id": "2027-12-25-merry-christmas",
@@ -1302,8 +2440,18 @@ export const INDIAN_FESTIVALS_2027: FestivalInfo[] = [
     "greeting": "Merry Christmas!",
     "hinduMonth": "fixed day in Gregorian calendar",
     "category": "Christian",
-    "motif": "kalash",
-    "accentGradient": "from-sky-500 via-indigo-500 to-amber-400"
+    "imageUrl": "/festivals/christmas_tree_english_greeting_card.jpg"
+  },
+  {
+    "id": "2027-12-27-somavati-amavasya",
+    "date": "2027-12-27",
+    "month": "December",
+    "gregDate": "December 27, 2027, Monday",
+    "name": "Somavati Amavasya",
+    "greeting": "Somavati Amavasya",
+    "hinduMonth": "Pausha, Krishna Amavasya",
+    "category": "Hindu",
+    "imageUrl": "/festivals/amavasya_cloudy_moon.jpg"
   }
 ];
 
@@ -1330,16 +2478,4 @@ export function getFestivalForDate(now: Date = new Date()): FestivalInfo | null 
   const matches = getFestivalsForDate(now);
   if (matches.length === 0) return null;
   return matches.find((m) => m.category === 'Hindu' || m.category === 'National') ?? matches[0];
-}
-
-export function getUpcomingFestivals(now: Date = new Date(), limit = 12): FestivalInfo[] {
-  const ymd = getIstYyyyMmDd(now);
-  const upcoming = INDIAN_FESTIVALS_2027.filter((f) => f.date >= ymd);
-  if (upcoming.length > 0) return upcoming.slice(0, limit);
-  return INDIAN_FESTIVALS_2027.slice(0, limit);
-}
-
-export function getNextFestival(now: Date = new Date()): FestivalInfo | null {
-  const list = getUpcomingFestivals(now, 1);
-  return list[0] ?? null;
 }

@@ -26,7 +26,7 @@ import { firebaseApp } from '@/lib/firebase';
 import { usePortalSecurity } from '@/components/PortalSecurityGate';
 import { LiveStockMiniScreen } from '@/components/LiveStockMiniScreen';
 import { TermsModalTrigger } from '@/components/TermsContent';
-import { FestivalSvgEmblem } from '@/components/FestivalLogo';
+import { FestivalImage } from '@/components/FestivalLogo';
 import { FestivalInfo, getFestivalForDate } from '@/lib/hindu-festivals';
 
 const NAV_ITEMS = [
@@ -110,7 +110,7 @@ export function AppShell({
                 className="absolute -bottom-1 -right-1 rounded-full shadow-md ring-2 ring-slate-950"
                 title={todayFestival.greeting}
               >
-                <FestivalSvgEmblem motif={todayFestival.motif} size={22} />
+                <FestivalImage festival={todayFestival} size={22} rounded="full" />
               </div>
             )}
           </div>

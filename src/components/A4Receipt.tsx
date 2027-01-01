@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { ReceiptStamp } from '@/components/ReceiptStamp';
-import { FestivalSvgEmblem } from '@/components/FestivalLogo';
+import { FestivalImage } from '@/components/FestivalLogo';
 import { getFestivalForDate } from '@/lib/hindu-festivals';
 
 export interface ReceiptData {
@@ -221,7 +221,7 @@ function ReceiptHalf({
           </div>
           {festival && (
             <div className="hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-lg border border-amber-300 bg-amber-50/70">
-              <FestivalSvgEmblem motif={festival.motif} size={22} className="shrink-0" />
+              <FestivalImage festival={festival} size={26} />
               <div className="text-[9px] leading-tight text-amber-950 font-semibold max-w-[95px]">
                 {festival.greeting}
               </div>
