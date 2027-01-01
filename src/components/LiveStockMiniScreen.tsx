@@ -2,9 +2,9 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { IndianRupee, RefreshCw, Store, ChevronDown, ChevronUp, Boxes, Sparkles } from 'lucide-react';
+import { IndianRupee, RefreshCw, Store, ChevronDown, ChevronUp, Boxes } from 'lucide-react';
 import { FestivalBadgeButton, FestivalImage, Festivals2027Modal } from '@/components/FestivalLogo';
-import { INDIAN_FESTIVALS_2027, getFestivalsForDate } from '@/lib/hindu-festivals';
+import { getFestivalsForDate } from '@/lib/hindu-festivals';
 
 export const STOCK_UPDATED_EVENT = 'billpro-stock-updated';
 
@@ -260,38 +260,10 @@ export function LiveStockMiniScreen() {
           </div>
 
           <div className="shrink-0 lg:w-[340px] rounded-xl bg-black/40 border border-white/15 px-3 py-2 flex flex-col gap-2">
-            {/* Today's Correct-Day Festival Only (with Original Drik Panchang Photo) */}
-            <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-1">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1">
-                <Sparkles className="w-3 h-3" />
-                Today&apos;s Festival (IST)
-              </span>
-              <button
-                type="button"
-                onClick={() => setFestivalsModalOpen(true)}
-                className="text-[10px] font-semibold text-indigo-300 hover:text-white underline cursor-pointer"
-              >
-                All 2027 ({INDIAN_FESTIVALS_2027.length})
-              </button>
-            </div>
-
             {istClock && (() => {
               const todayList = getFestivalsForDate(new Date());
               if (todayList.length === 0) {
-                return (
-                  <button
-                    type="button"
-                    onClick={() => setFestivalsModalOpen(true)}
-                    className="w-full rounded-lg bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 px-2.5 py-2 text-left transition-colors cursor-pointer"
-                  >
-                    <div className="text-[11px] font-semibold text-slate-300">
-                      No major festival today
-                    </div>
-                    <div className="text-[10px] text-indigo-300">
-                      Tap to browse all {INDIAN_FESTIVALS_2027.length} Indian festivals (2027)
-                    </div>
-                  </button>
-                );
+                return null;
               }
               return (
                 <div className="space-y-1.5 max-h-[110px] overflow-y-auto pr-0.5">
@@ -302,7 +274,7 @@ export function LiveStockMiniScreen() {
                       onClick={() => setFestivalsModalOpen(true)}
                       className="w-full flex items-center gap-2.5 rounded-lg bg-gradient-to-r from-amber-500/15 to-orange-500/10 hover:from-amber-500/25 hover:to-orange-500/20 border border-amber-400/35 px-2.5 py-1.5 text-left transition-colors cursor-pointer"
                     >
-                      <FestivalImage festival={fest} size={34} />
+                      <FestivalImage festival={fest} size={42} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-1.5">
                           <span className="text-xs font-bold text-white truncate">
@@ -324,7 +296,7 @@ export function LiveStockMiniScreen() {
 
             {/* Live IST Time */}
             {istClock && (
-              <div className="flex items-center justify-end gap-2 pt-1 border-t border-white/10">
+              <div className="flex items-center justify-end gap-2 pt-1 border-t border-white/10 first:border-t-0 first:pt-0">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
                   IST
                 </span>

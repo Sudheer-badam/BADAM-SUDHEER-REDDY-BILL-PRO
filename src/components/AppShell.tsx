@@ -26,8 +26,7 @@ import { firebaseApp } from '@/lib/firebase';
 import { usePortalSecurity } from '@/components/PortalSecurityGate';
 import { LiveStockMiniScreen } from '@/components/LiveStockMiniScreen';
 import { TermsModalTrigger } from '@/components/TermsContent';
-import { FestivalImage } from '@/components/FestivalLogo';
-import { FestivalInfo, getFestivalForDate } from '@/lib/hindu-festivals';
+import { OwnerFestivalAvatar } from '@/components/FestivalLogo';
 
 const NAV_ITEMS = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, activeBg: 'from-emerald-600 to-teal-600', iconColor: 'text-emerald-400' },
@@ -53,15 +52,7 @@ export function AppShell({
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [todayFestival, setTodayFestival] = useState<FestivalInfo | null>(null);
   const { lockStatus, lockPortalNow } = usePortalSecurity();
-
-  React.useEffect(() => {
-    const sync = () => setTodayFestival(getFestivalForDate(new Date()));
-    sync();
-    const timer = setInterval(sync, 60000);
-    return () => clearInterval(timer);
-  }, []);
 
   async function handleLockPortal() {
     setMobileOpen(false);
@@ -80,7 +71,7 @@ export function AppShell({
       {/* Mobile Header */}
       <header className="md:hidden bg-gradient-to-r from-slate-950 via-indigo-950 to-blue-950 text-white px-4 py-3 flex items-center justify-between print:hidden">
         <div className="flex items-center gap-2.5 font-bold text-sm">
-          <img src="/owner-avatar.jpg" alt="Owner" className="w-7 h-7 rounded-full object-cover border border-white/30" />
+          <OwnerFestivalAvatar className="w-7 h-7 rounded-full object-cover border border-white/30" />
           <span>BADAM SUDHEER REDDY BILL PRO</span>
         </div>
         <button
@@ -100,19 +91,7 @@ export function AppShell({
       >
         <div className="hidden md:flex items-center gap-3.5 px-5 py-6 border-b border-white/10 bg-white/[0.03]">
           <div className="relative shrink-0">
-            <img
-              src="/owner-avatar.jpg"
-              alt="Badam Sudheer Reddy"
-              className="w-12 h-12 rounded-full object-cover border-2 border-emerald-400/60 shadow-md"
-            />
-            {todayFestival && (
-              <div
-                className="absolute -bottom-1 -right-1 rounded-full shadow-md ring-2 ring-slate-950"
-                title={todayFestival.greeting}
-              >
-                <FestivalImage festival={todayFestival} size={22} rounded="full" />
-              </div>
-            )}
+            <OwnerFestivalAvatar className="w-12 h-12 rounded-full object-cover border-2 border-emerald-400/60 shadow-md" />
           </div>
           <div className="min-w-0">
             <div className="font-extrabold text-sm tracking-wide text-white leading-snug">

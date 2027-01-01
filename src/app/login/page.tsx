@@ -7,7 +7,7 @@ import { Receipt, Loader2, ShieldCheck, CheckCircle2, Lock } from 'lucide-react'
 import { getAuth, GoogleAuthProvider, OAuthProvider, signInWithPopup } from 'firebase/auth';
 import { firebaseApp } from '@/lib/firebase';
 import { TermsModalTrigger } from '@/components/TermsContent';
-import { FestivalBadgeButton } from '@/components/FestivalLogo';
+import { FestivalBadgeButton, OwnerFestivalAvatar } from '@/components/FestivalLogo';
 
 declare global {
   interface Window {
@@ -102,11 +102,7 @@ export default function LoginPage() {
         {/* Left Navy Branding Panel */}
         <div className="md:col-span-5 bg-gradient-to-br from-slate-950 via-indigo-950 to-blue-950 text-white p-8 flex flex-col items-center justify-center text-center">
           <div className="w-24 h-24 rounded-full bg-white p-1 shadow-lg mb-5 overflow-hidden">
-            <img
-              src="/owner-avatar.jpg"
-              alt="Badam Sudheer Reddy"
-              className="w-full h-full object-cover rounded-full"
-            />
+            <OwnerFestivalAvatar className="w-full h-full object-cover rounded-full" />
           </div>
 
           <span className="inline-block px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[10px] font-semibold tracking-widest uppercase text-blue-200 mb-3">
@@ -155,10 +151,7 @@ export default function LoginPage() {
             </span>
           </div>
 
-          <h2 className="text-2xl font-bold text-slate-900 mb-1">Sign In to Portal</h2>
-          <p className="text-sm text-slate-500 mb-6">
-            Step 1: Verify reCAPTCHA and sign in via Google or Microsoft. Step 2: Enter the Portal Access Password to unlock.
-          </p>
+          <h2 className="text-2xl font-bold text-slate-900 mb-6">Sign In to Portal</h2>
 
           {error && (
             <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">

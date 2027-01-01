@@ -11,6 +11,56 @@ import {
 } from '@/lib/hindu-festivals';
 import { ExternalLink, ListFilter, Search, Sparkles, X } from 'lucide-react';
 
+export function OwnerFestivalAvatar({
+  className = 'w-12 h-12 rounded-full object-cover',
+  alt = 'Badam Sudheer Reddy',
+}: {
+  className?: string;
+  alt?: string;
+}) {
+  const [todayFestivals, setTodayFestivals] = useState<FestivalInfo[]>([]);
+  const [slotIndex, setSlotIndex] = useState(0);
+
+  useEffect(() => {
+    const sync = () => {
+      const list = getFestivalsForDate(new Date());
+      setTodayFestivals(list);
+      list.forEach((f) => {
+        const preload = new window.Image();
+        preload.src = f.imageUrl;
+      });
+    };
+    sync();
+    const dayTimer = setInterval(sync, 60000);
+    return () => clearInterval(dayTimer);
+  }, []);
+
+  useEffect(() => {
+    if (todayFestivals.length === 0) {
+      setSlotIndex(0);
+      return;
+    }
+    const cycleTimer = setInterval(() => {
+      setSlotIndex((prev) => (prev + 1) % (todayFestivals.length * 2));
+    }, 3000);
+    return () => clearInterval(cycleTimer);
+  }, [todayFestivals.length]);
+
+  const showFestival = todayFestivals.length > 0 && slotIndex % 2 === 1;
+  const activeFestival = showFestival
+    ? todayFestivals[Math.floor(slotIndex / 2) % todayFestivals.length]
+    : null;
+
+  return (
+    <img
+      src={activeFestival ? activeFestival.imageUrl : '/owner-avatar.jpg'}
+      alt={activeFestival ? activeFestival.name : alt}
+      title={activeFestival ? `${activeFestival.name} • ${activeFestival.hinduMonth}` : alt}
+      className={className}
+    />
+  );
+}
+
 export function FestivalImage({
   festival,
   size = 36,
@@ -266,7 +316,7 @@ export function FestivalBadgeButton({ compact = false }: { compact?: boolean }) 
         ) : (
           <>
             <Sparkles className="w-3.5 h-3.5 text-amber-300 shrink-0" />
-            <span className="font-semibold">2027 Festivals ({INDIAN_FESTIVALS_2027.length})</span>
+            <span className="font-semibold">2027 Festivals</span>
           </>
         )}
       </button>

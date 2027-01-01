@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { TermsSectionsGrid } from '@/components/TermsContent';
+import { OwnerFestivalAvatar } from '@/components/FestivalLogo';
 import { ArrowLeft, ShieldCheck, FileText } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -18,11 +19,7 @@ export default function TermsPage() {
         <header className="rounded-3xl bg-gradient-to-br from-slate-950 via-blue-950 to-indigo-950 text-white p-6 sm:p-8 shadow-xl border border-indigo-400/20">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <img
-                src="/owner-avatar.jpg"
-                alt="Badam Sudheer Reddy"
-                className="w-14 h-14 rounded-full object-cover border-2 border-emerald-400/70 shadow-md shrink-0"
-              />
+              <OwnerFestivalAvatar className="w-14 h-14 rounded-full object-cover border-2 border-emerald-400/70 shadow-md shrink-0" />
               <div>
                 <div className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-emerald-300">
                   <ShieldCheck className="w-3.5 h-3.5" />
