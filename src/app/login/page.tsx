@@ -7,7 +7,7 @@ import { Receipt, Loader2, ShieldCheck, CheckCircle2, Lock } from 'lucide-react'
 import { getAuth, GoogleAuthProvider, OAuthProvider, signInWithPopup } from 'firebase/auth';
 import { firebaseApp } from '@/lib/firebase';
 import { TermsModalTrigger } from '@/components/TermsContent';
-import { FestivalBadgeButton, OwnerFestivalAvatar } from '@/components/FestivalLogo';
+import { OwnerFestivalAvatar } from '@/components/FestivalLogo';
 
 declare global {
   interface Window {
@@ -101,8 +101,12 @@ export default function LoginPage() {
       <div className="w-full max-w-4xl bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden grid grid-cols-1 md:grid-cols-12">
         {/* Left Navy Branding Panel */}
         <div className="md:col-span-5 bg-gradient-to-br from-slate-950 via-indigo-950 to-blue-950 text-white p-8 flex flex-col items-center justify-center text-center">
-          <div className="w-24 h-24 rounded-full bg-white p-1 shadow-lg mb-5 overflow-hidden">
-            <OwnerFestivalAvatar className="w-full h-full object-cover rounded-full" />
+          <div className="mb-5 flex flex-col items-center">
+            <OwnerFestivalAvatar
+              className="w-24 h-24 rounded-full bg-white p-1 shadow-lg"
+              showFestivalName
+              nameClassName="text-xs font-bold text-amber-300 tracking-wide text-center"
+            />
           </div>
 
           <span className="inline-block px-3 py-1 rounded-full bg-white/10 border border-white/20 text-[10px] font-semibold tracking-widest uppercase text-blue-200 mb-3">
@@ -126,10 +130,6 @@ export default function LoginPage() {
               <Lock className="w-3.5 h-3.5 text-blue-300" />
               OAuth Secured
             </span>
-          </div>
-
-          <div className="mb-5">
-            <FestivalBadgeButton compact />
           </div>
 
           <div className="w-full border-t border-white/15 pt-4 flex items-center justify-center gap-2.5">

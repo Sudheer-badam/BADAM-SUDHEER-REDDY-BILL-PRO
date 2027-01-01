@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { getAuth, signOut } from 'firebase/auth';
 import { firebaseApp } from '@/lib/firebase';
 import { TermsModalTrigger } from '@/components/TermsContent';
-import { FestivalBadgeButton, OwnerFestivalAvatar } from '@/components/FestivalLogo';
+import { OwnerFestivalAvatar } from '@/components/FestivalLogo';
 import {
   ShieldCheck,
   ShieldAlert,
@@ -232,8 +232,12 @@ function PortalLockScreen({
         >
           {/* Dark Navy Header */}
           <div className="bg-gradient-to-br from-slate-950 via-blue-950 to-indigo-950 px-6 py-6 text-white text-center space-y-3">
-            <div className="flex items-center justify-center gap-3">
-              <OwnerFestivalAvatar className="h-12 w-12 rounded-full object-cover bg-white p-0.5 shadow-md ring-2 ring-blue-400/60" />
+            <div className="flex items-start justify-center gap-3">
+              <OwnerFestivalAvatar
+                className="h-12 w-12 rounded-full bg-white p-0.5 shadow-md ring-2 ring-blue-400/60"
+                showFestivalName
+                nameClassName="text-[11px] font-semibold text-amber-300 text-center max-w-[140px] leading-tight"
+              />
               <div
                 className={`h-12 w-12 rounded-full ring-2 flex items-center justify-center ${
                   deniedFlash ? 'bg-rose-500/20 ring-rose-400/70' : 'bg-white/10 ring-white/30'
@@ -277,7 +281,6 @@ function PortalLockScreen({
                   Verified Mail • Portal Password Required
                 </span>
               )}
-              <FestivalBadgeButton compact />
             </div>
           </div>
 

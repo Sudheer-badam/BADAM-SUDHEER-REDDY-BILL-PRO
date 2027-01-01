@@ -91,7 +91,11 @@ export function AppShell({
       >
         <div className="hidden md:flex items-center gap-3.5 px-5 py-6 border-b border-white/10 bg-white/[0.03]">
           <div className="relative shrink-0">
-            <OwnerFestivalAvatar className="w-12 h-12 rounded-full object-cover border-2 border-emerald-400/60 shadow-md" />
+            <OwnerFestivalAvatar
+              className="w-12 h-12 rounded-full border-2 border-emerald-400/60 shadow-md"
+              showFestivalName
+              nameClassName="text-[10px] font-semibold text-amber-300 text-center max-w-[84px] leading-tight"
+            />
           </div>
           <div className="min-w-0">
             <div className="font-extrabold text-sm tracking-wide text-white leading-snug">

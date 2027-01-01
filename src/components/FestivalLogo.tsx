@@ -14,12 +14,17 @@ import { ExternalLink, ListFilter, Search, Sparkles, X } from 'lucide-react';
 export function OwnerFestivalAvatar({
   className = 'w-12 h-12 rounded-full object-cover',
   alt = 'Badam Sudheer Reddy',
+  showFestivalName = false,
+  nameClassName = 'text-[11px] font-semibold text-amber-300 leading-tight text-center',
 }: {
   className?: string;
   alt?: string;
+  showFestivalName?: boolean;
+  nameClassName?: string;
 }) {
   const [todayFestivals, setTodayFestivals] = useState<FestivalInfo[]>([]);
   const [slotIndex, setSlotIndex] = useState(0);
+  const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
     const sync = () => {
@@ -50,14 +55,67 @@ export function OwnerFestivalAvatar({
   const activeFestival = showFestival
     ? todayFestivals[Math.floor(slotIndex / 2) % todayFestivals.length]
     : null;
+  const currentCycleFestival =
+    todayFestivals.length > 0
+      ? todayFestivals[Math.floor(slotIndex / 2) % todayFestivals.length]
+      : null;
+
+  const wrapperClass = className
+    .replace(/\bobject-(cover|contain)\b/g, '')
+    .trim();
+
+  const avatarSpan = (
+    <span
+      title={activeFestival ? `${activeFestival.name} • ${activeFestival.hinduMonth}` : alt}
+      className={`inline-block shrink-0 overflow-hidden ${wrapperClass}`}
+    >
+      <span className="relative flex items-center justify-center w-full h-full rounded-full overflow-hidden bg-slate-950">
+        {activeFestival ? (
+          <>
+            <img
+              src={activeFestival.imageUrl}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full object-cover blur-sm scale-125 opacity-75"
+            />
+            <img
+              src={activeFestival.imageUrl}
+              alt={activeFestival.name}
+              className="relative z-10 w-[84%] h-[84%] object-contain"
+            />
+          </>
+        ) : (
+          <img
+            src="/owner-avatar.jpg"
+            alt={alt}
+            className="w-full h-full object-cover rounded-full"
+          />
+        )}
+      </span>
+    </span>
+  );
+
+  if (!showFestivalName) {
+    return avatarSpan;
+  }
 
   return (
-    <img
-      src={activeFestival ? activeFestival.imageUrl : '/owner-avatar.jpg'}
-      alt={activeFestival ? activeFestival.name : alt}
-      title={activeFestival ? `${activeFestival.name} • ${activeFestival.hinduMonth}` : alt}
-      className={className}
-    />
+    <>
+      <div className="inline-flex flex-col items-center gap-1.5">
+        {avatarSpan}
+        {currentCycleFestival && (
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className={`hover:underline cursor-pointer ${nameClassName}`}
+            title="View 2027 Festivals List"
+          >
+            {currentCycleFestival.name}
+          </button>
+        )}
+      </div>
+      <Festivals2027Modal open={modalOpen} onClose={() => setModalOpen(false)} />
+    </>
   );
 }
 
@@ -77,14 +135,34 @@ export function FestivalImage({
       ? { width: size, height: size }
       : { width: Math.round(size * 1.45), height: size };
 
+  if (rounded === 'full') {
+    return (
+      <span
+        style={dims}
+        className={`relative inline-flex items-center justify-center shrink-0 overflow-hidden rounded-full border border-white/30 shadow-xs bg-slate-950 ${className}`}
+      >
+        <img
+          src={festival.imageUrl}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover blur-sm scale-125 opacity-75"
+        />
+        <img
+          src={festival.imageUrl}
+          alt={festival.name}
+          className="relative z-10 w-[84%] h-[84%] object-contain"
+          loading="lazy"
+        />
+      </span>
+    );
+  }
+
   return (
     <img
       src={festival.imageUrl}
       alt={festival.name}
       style={dims}
-      className={`object-cover shrink-0 border border-white/30 shadow-xs bg-slate-800 ${
-        rounded === 'full' ? 'rounded-full' : 'rounded-md'
-      } ${className}`}
+      className={`object-contain shrink-0 border border-white/30 shadow-xs bg-slate-950 rounded-md ${className}`}
       loading="lazy"
     />
   );
