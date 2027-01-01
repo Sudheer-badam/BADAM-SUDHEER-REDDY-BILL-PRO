@@ -2,14 +2,16 @@
 
 import React, { useEffect, useState } from 'react';
 import {
+  DRIKPANCHANG_2027_URL,
+  FESTIVAL_MONTHS_2027,
   FestivalInfo,
   FestivalMotif,
+  INDIAN_FESTIVALS_2027,
   getFestivalForDate,
-  getIndianSakaDateLabel,
+  getFestivalsForDate,
   getNextFestival,
-  getUpcomingFestivals,
 } from '@/lib/hindu-festivals';
-import { Calendar, Sparkles, X } from 'lucide-react';
+import { ExternalLink, ListFilter, Search, Sparkles, X } from 'lucide-react';
 
 export function FestivalSvgEmblem({
   motif,
@@ -180,23 +182,193 @@ export function FestivalSvgEmblem({
   );
 }
 
+export function Festivals2027Modal({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const [selectedMonth, setSelectedMonth] = useState<string>('All');
+  const [query, setQuery] = useState('');
+
+  if (!open) return null;
+
+  const now = new Date();
+  const todayList = getFestivalsForDate(now);
+  const todayIds = new Set(todayList.map((f) => f.id));
+
+  const filtered = INDIAN_FESTIVALS_2027.filter((f) => {
+    const matchMonth = selectedMonth === 'All' || f.month === selectedMonth;
+    if (!matchMonth) return false;
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      f.name.toLowerCase().includes(q) ||
+      f.gregDate.toLowerCase().includes(q) ||
+      f.category.toLowerCase().includes(q) ||
+      f.hinduMonth.toLowerCase().includes(q)
+    );
+  });
+
+  const activeBanner = todayList[0] ?? getNextFestival(now) ?? INDIAN_FESTIVALS_2027[0];
+
+  return (
+    <div className="fixed inset-0 z-[95] bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 print:hidden text-left">
+      <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+        <div className="bg-gradient-to-r from-slate-950 via-indigo-950 to-amber-950 text-white px-5 py-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            {activeBanner && <FestivalSvgEmblem motif={activeBanner.motif} size={40} className="shrink-0" />}
+            <div className="min-w-0">
+              <div className="text-[10px] uppercase tracking-widest text-amber-300 font-bold flex items-center gap-1">
+                <Sparkles className="w-3 h-3 shrink-0" />
+                Drik Panchang • 2027 Indian Festivals List ({INDIAN_FESTIVALS_2027.length})
+              </div>
+              <h2 className="text-base font-bold !text-white truncate">
+                2027 Indian Festivals &amp; Observances
+              </h2>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <a
+              href={DRIKPANCHANG_2027_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-amber-200 transition-colors"
+            >
+              Source
+              <ExternalLink className="w-3 h-3" />
+            </a>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 rounded-lg hover:bg-white/15 text-white"
+              aria-label="Close 2027 festivals list"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        <div className="px-5 pt-3 pb-2.5 border-b border-slate-200 bg-slate-50 space-y-2.5">
+          {todayList.length > 0 && (
+            <div className="p-3 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 flex items-center gap-3">
+              <FestivalSvgEmblem motif={todayList[0].motif} size={38} className="shrink-0" />
+              <div className="min-w-0">
+                <span className="inline-block px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold uppercase tracking-wider">
+                  Today&apos;s Festival
+                </span>
+                <div className="text-sm font-extrabold text-slate-900 mt-0.5 truncate">
+                  {todayList.map((t) => t.name).join(' • ')}
+                </div>
+                <div className="text-[11px] text-amber-900 font-medium truncate">
+                  {todayList[0].gregDate} • {todayList[0].hinduMonth}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-col sm:flex-row gap-2">
+            <div className="relative flex-1">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search festival, month, category (e.g. Diwali, Ugadi, Hindu)..."
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs text-slate-900 focus:outline-none"
+              />
+            </div>
+            <div className="text-[11px] text-slate-500 flex items-center gap-1 shrink-0 px-1">
+              <ListFilter className="w-3.5 h-3.5 text-indigo-600" />
+              Showing <strong className="text-slate-800">{filtered.length}</strong> of {INDIAN_FESTIVALS_2027.length}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap gap-1">
+            <button
+              type="button"
+              onClick={() => setSelectedMonth('All')}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                selectedMonth === 'All'
+                  ? 'bg-indigo-600 text-white'
+                  : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              All ({INDIAN_FESTIVALS_2027.length})
+            </button>
+            {FESTIVAL_MONTHS_2027.map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setSelectedMonth(m)}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold transition-colors cursor-pointer ${
+                  selectedMonth === m
+                    ? 'bg-indigo-600 text-white'
+                    : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                {m.slice(0, 3)}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="p-5 overflow-y-auto flex-1">
+          {filtered.length === 0 ? (
+            <div className="text-center py-8 text-xs text-slate-500">
+              No festivals match your search filter.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {filtered.map((f) => {
+                const current = todayIds.has(f.id);
+                return (
+                  <div
+                    key={f.id}
+                    className={`p-3 rounded-xl border flex items-center gap-3 ${
+                      current
+                        ? 'border-amber-400 bg-amber-50/80'
+                        : 'border-slate-200 bg-slate-50/70'
+                    }`}
+                  >
+                    <FestivalSvgEmblem motif={f.motif} size={34} className="shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <div className="text-xs font-bold text-slate-900 truncate">{f.name}</div>
+                        <span className="shrink-0 px-1.5 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-[9px] font-bold text-indigo-700 uppercase">
+                          {f.category}
+                        </span>
+                      </div>
+                      <div className="text-[11px] font-semibold text-indigo-700 truncate">
+                        {f.gregDate}
+                      </div>
+                      <div className="text-[10px] text-slate-500 truncate">{f.hinduMonth}</div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function FestivalBadgeButton({ compact = false }: { compact?: boolean }) {
   const [todayFestival, setTodayFestival] = useState<FestivalInfo | null>(null);
   const [nextFestival, setNextFestival] = useState<FestivalInfo | null>(null);
-  const [sakaDate, setSakaDate] = useState('');
-  const [upcoming, setUpcoming] = useState<FestivalInfo[]>([]);
   const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
-    const syncCalendar = () => {
+    const syncFestivals = () => {
       const now = new Date();
       setTodayFestival(getFestivalForDate(now));
       setNextFestival(getNextFestival(now));
-      setSakaDate(getIndianSakaDateLabel(now));
-      setUpcoming(getUpcomingFestivals(now, 10));
     };
-    syncCalendar();
-    const timer = setInterval(syncCalendar, 60000);
+    syncFestivals();
+    const timer = setInterval(syncFestivals, 60000);
     return () => clearInterval(timer);
   }, []);
 
@@ -219,95 +391,15 @@ export function FestivalBadgeButton({ compact = false }: { compact?: boolean }) 
             ? 'bg-gradient-to-r from-amber-500/20 to-orange-500/20 border-amber-400/50 text-amber-100 hover:from-amber-500/30 hover:to-orange-500/30'
             : 'bg-white/10 border-white/20 text-slate-200 hover:bg-white/15'
         } ${compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-[11px]'}`}
-        title="View Indian Hindu Festival Calendar & Logos"
+        title="View 2027 Indian Festivals List (Drik Panchang)"
       >
         <FestivalSvgEmblem motif={active.motif} size={compact ? 20 : 24} className="shrink-0" />
-        <span className="truncate max-w-[190px] font-semibold">
+        <span className="truncate max-w-[200px] font-semibold">
           {isToday ? active.greeting : `${active.name} • ${displayDate}`}
         </span>
       </button>
 
-      {modalOpen && (
-        <div className="fixed inset-0 z-[95] bg-black/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 print:hidden text-left">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="bg-gradient-to-r from-slate-950 via-indigo-950 to-amber-950 text-white px-5 py-4 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <FestivalSvgEmblem motif={active.motif} size={40} />
-                <div>
-                  <div className="text-[10px] uppercase tracking-widest text-amber-300 font-bold flex items-center gap-1">
-                    <Sparkles className="w-3 h-3" />
-                    Indian Hindu Calendar (Panchang • IST)
-                  </div>
-                  <h2 className="text-base font-bold !text-white">
-                    {sakaDate ? `Today: ${sakaDate}` : 'Upcoming Indian Hindu Festivals'}
-                  </h2>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setModalOpen(false)}
-                className="p-1.5 rounded-lg hover:bg-white/15 text-white"
-                aria-label="Close festival calendar"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-5 overflow-y-auto space-y-3">
-              {todayFestival && (
-                <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 flex items-center gap-3.5">
-                  <FestivalSvgEmblem motif={todayFestival.motif} size={48} className="shrink-0" />
-                  <div>
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-amber-500 text-white text-[10px] font-bold uppercase tracking-wider">
-                      Today&apos;s Festival
-                    </span>
-                    <div className="text-base font-extrabold text-slate-900 mt-0.5">
-                      {todayFestival.name}
-                    </div>
-                    <div className="text-xs text-amber-900 font-medium">
-                      {todayFestival.greeting} ({todayFestival.hinduMonth})
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="text-xs font-semibold text-slate-600 flex items-center gap-1.5 pt-1">
-                <Calendar className="w-4 h-4 text-indigo-600" />
-                Upcoming Hindu &amp; Indian Festivals (Logos switch automatically at 12:00 AM IST)
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                {upcoming.map((f) => {
-                  const formatted = new Date(`${f.date}T00:00:00+05:30`).toLocaleDateString('en-IN', {
-                    weekday: 'short',
-                    day: '2-digit',
-                    month: 'short',
-                    year: 'numeric',
-                  });
-                  const current = todayFestival?.id === f.id;
-                  return (
-                    <div
-                      key={f.id}
-                      className={`p-3 rounded-xl border flex items-center gap-3 ${
-                        current
-                          ? 'border-amber-400 bg-amber-50/70'
-                          : 'border-slate-200 bg-slate-50/70'
-                      }`}
-                    >
-                      <FestivalSvgEmblem motif={f.motif} size={36} className="shrink-0" />
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900 truncate">{f.name}</div>
-                        <div className="text-[11px] font-semibold text-indigo-700">{formatted}</div>
-                        <div className="text-[10px] text-slate-500 truncate">{f.hinduMonth}</div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      <Festivals2027Modal open={modalOpen} onClose={() => setModalOpen(false)} />
     </>
   );
 }

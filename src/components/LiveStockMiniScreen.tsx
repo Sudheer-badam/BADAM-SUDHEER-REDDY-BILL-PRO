@@ -2,8 +2,9 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { IndianRupee, RefreshCw, Store, ChevronDown, ChevronUp, Boxes } from 'lucide-react';
-import { FestivalBadgeButton } from '@/components/FestivalLogo';
+import { IndianRupee, RefreshCw, Store, ChevronDown, ChevronUp, Boxes, Sparkles } from 'lucide-react';
+import { FestivalBadgeButton, FestivalSvgEmblem, Festivals2027Modal } from '@/components/FestivalLogo';
+import { INDIAN_FESTIVALS_2027, getUpcomingFestivals } from '@/lib/hindu-festivals';
 
 export const STOCK_UPDATED_EVENT = 'billpro-stock-updated';
 
@@ -35,30 +36,13 @@ interface StockSummaryResponse {
 }
 
 interface IstClockParts {
-  dateChars: string; // e.g. "27-12-2026"
-  dayNumChars: string; // e.g. "07"
-  weekdayLabel: string; // e.g. "SUN"
   timeChars: string; // e.g. "03:42:18"
   ampm: string; // "AM" | "PM"
 }
 
-const WEEKDAY_MAP: Record<string, string> = {
-  Mon: '01',
-  Tue: '02',
-  Wed: '03',
-  Thu: '04',
-  Fri: '05',
-  Sat: '06',
-  Sun: '07',
-};
-
 function getIstClockParts(now: Date): IstClockParts {
   const formatter = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Kolkata',
-    weekday: 'short',
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
@@ -68,19 +52,12 @@ function getIstClockParts(now: Date): IstClockParts {
   const parts = formatter.formatToParts(now);
   const get = (type: string) => parts.find((p) => p.type === type)?.value || '';
 
-  const weekday = get('weekday');
-  const day = get('day').padStart(2, '0');
-  const month = get('month').padStart(2, '0');
-  const year = get('year');
   const hour = get('hour').padStart(2, '0');
   const minute = get('minute').padStart(2, '0');
   const second = get('second').padStart(2, '0');
   const dayPeriod = (get('dayPeriod') || '').toUpperCase();
 
   return {
-    dateChars: `${day}-${month}-${year}`,
-    dayNumChars: WEEKDAY_MAP[weekday] || '01',
-    weekdayLabel: weekday.toUpperCase(),
     timeChars: `${hour}:${minute}:${second}`,
     ampm: dayPeriod,
   };
@@ -138,6 +115,7 @@ export function LiveStockMiniScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [istClock, setIstClock] = useState<IstClockParts | null>(null);
+  const [festivalsModalOpen, setFestivalsModalOpen] = useState(false);
 
   const loadSummary = useCallback(async (manual = false) => {
     if (manual) setRefreshing(true);
@@ -249,7 +227,7 @@ export function LiveStockMiniScreen() {
         </div>
       </div>
 
-      {/* Per-Shop Live Stock Cards (Left) + Live IST Split-Flap Clock & Date (Right) */}
+      {/* Per-Shop Live Stock Cards (Left) + 2027 Festivals List & Live IST Time (Right) */}
       {!collapsed && (
         <div className="px-4 py-3 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
           <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5">
@@ -281,37 +259,70 @@ export function LiveStockMiniScreen() {
             ))}
           </div>
 
-          {istClock && (
-            <div className="shrink-0 rounded-xl bg-black/40 border border-white/15 px-3 py-2 flex flex-col items-start lg:items-end justify-center gap-1.5">
-              {/* Row 1: Date & Day in Moving Mechanical Number Tiles */}
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Date
-                </span>
-                <FlipBoardStrip text={istClock.dateChars} compact />
-                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Day
-                </span>
-                <FlipBoardStrip text={istClock.dayNumChars} compact />
-                <span className="px-1.5 py-0.5 rounded bg-yellow-400/15 border border-yellow-400/40 text-[10px] font-bold tracking-wider text-yellow-300">
-                  {istClock.weekdayLabel}
-                </span>
-              </div>
+          <div className="shrink-0 lg:w-[340px] rounded-xl bg-black/40 border border-white/15 px-3 py-2 flex flex-col gap-2">
+            {/* Replaced Date/Calendar with 2027 Indian Festivals List (Drik Panchang) */}
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-1">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1">
+                <Sparkles className="w-3 h-3" />
+                2027 Festivals List
+              </span>
+              <button
+                type="button"
+                onClick={() => setFestivalsModalOpen(true)}
+                className="text-[10px] font-semibold text-indigo-300 hover:text-white underline cursor-pointer"
+              >
+                View All ({INDIAN_FESTIVALS_2027.length})
+              </button>
+            </div>
 
-              {/* Row 2: Live IST Time in Moving Mechanical Number Tiles */}
-              <div className="flex items-center gap-2">
+            <div className="max-h-[88px] overflow-y-auto space-y-1 pr-1">
+              {istClock &&
+                getUpcomingFestivals(new Date(), INDIAN_FESTIVALS_2027.length).map((fest) => {
+                  const shortDate = new Date(`${fest.date}T00:00:00+05:30`).toLocaleDateString('en-IN', {
+                    day: '2-digit',
+                    month: 'short',
+                  });
+                  return (
+                    <button
+                      key={fest.id}
+                      type="button"
+                      onClick={() => setFestivalsModalOpen(true)}
+                      className="w-full flex items-center justify-between gap-2 rounded-md bg-white/[0.05] hover:bg-white/[0.12] px-2 py-1 text-left transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <FestivalSvgEmblem motif={fest.motif} size={16} className="shrink-0" />
+                        <span className="text-[11px] font-semibold text-slate-100 truncate">
+                          {fest.name}
+                        </span>
+                      </div>
+                      <span className="shrink-0 text-[10px] font-mono font-bold text-amber-300">
+                        {shortDate}
+                      </span>
+                    </button>
+                  );
+                })}
+            </div>
+
+            {/* Live IST Time */}
+            {istClock && (
+              <div className="flex items-center justify-end gap-2 pt-1 border-t border-white/10">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">
                   IST
                 </span>
-                <FlipBoardStrip text={istClock.timeChars} />
+                <FlipBoardStrip text={istClock.timeChars} compact />
                 <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-bold tracking-wider text-emerald-300">
                   {istClock.ampm}
                 </span>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
+
+      <Festivals2027Modal
+        open={festivalsModalOpen}
+        onClose={() => setFestivalsModalOpen(false)}
+      />
     </section>
   );
 }
