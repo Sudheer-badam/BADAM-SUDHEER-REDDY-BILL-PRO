@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { IndianRupee, RefreshCw, Store, ChevronDown, ChevronUp, Boxes } from 'lucide-react';
-import { FestivalImage, Festivals2027Modal } from '@/components/FestivalLogo';
+import { FestivalImage } from '@/components/FestivalLogo';
 import { getFestivalsForDate } from '@/lib/hindu-festivals';
 
 export const STOCK_UPDATED_EVENT = 'billpro-stock-updated';
@@ -115,7 +115,6 @@ export function LiveStockMiniScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [istClock, setIstClock] = useState<IstClockParts | null>(null);
-  const [festivalsModalOpen, setFestivalsModalOpen] = useState(false);
 
   const loadSummary = useCallback(async (manual = false) => {
     if (manual) setRefreshing(true);
@@ -267,11 +266,9 @@ export function LiveStockMiniScreen() {
               return (
                 <div className="space-y-1.5 max-h-[110px] overflow-y-auto pr-0.5">
                   {todayList.map((fest) => (
-                    <button
+                    <div
                       key={fest.id}
-                      type="button"
-                      onClick={() => setFestivalsModalOpen(true)}
-                      className="w-full flex items-center gap-2.5 rounded-lg bg-gradient-to-r from-amber-500/15 to-orange-500/10 hover:from-amber-500/25 hover:to-orange-500/20 border border-amber-400/35 px-2.5 py-1.5 text-left transition-colors cursor-pointer"
+                      className="w-full flex items-center gap-2.5 rounded-lg bg-gradient-to-r from-amber-500/15 to-orange-500/10 border border-amber-400/35 px-2.5 py-1.5 text-left"
                     >
                       <FestivalImage festival={fest} size={42} />
                       <div className="min-w-0 flex-1">
@@ -287,7 +284,7 @@ export function LiveStockMiniScreen() {
                           {fest.hinduMonth}
                         </div>
                       </div>
-                    </button>
+                    </div>
                   ))}
                 </div>
               );
@@ -308,11 +305,6 @@ export function LiveStockMiniScreen() {
           </div>
         </div>
       )}
-
-      <Festivals2027Modal
-        open={festivalsModalOpen}
-        onClose={() => setFestivalsModalOpen(false)}
-      />
     </section>
   );
 }

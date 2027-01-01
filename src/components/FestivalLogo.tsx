@@ -24,7 +24,6 @@ export function OwnerFestivalAvatar({
 }) {
   const [todayFestivals, setTodayFestivals] = useState<FestivalInfo[]>([]);
   const [slotIndex, setSlotIndex] = useState(0);
-  const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
     const sync = () => {
@@ -100,22 +99,14 @@ export function OwnerFestivalAvatar({
   }
 
   return (
-    <>
-      <div className="inline-flex flex-col items-center gap-1.5">
-        {avatarSpan}
-        {currentCycleFestival && (
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className={`hover:underline cursor-pointer ${nameClassName}`}
-            title="View 2027 Festivals List"
-          >
-            {currentCycleFestival.name}
-          </button>
-        )}
-      </div>
-      <Festivals2027Modal open={modalOpen} onClose={() => setModalOpen(false)} />
-    </>
+    <div className="inline-flex flex-col items-center gap-1.5">
+      {avatarSpan}
+      {currentCycleFestival && (
+        <span className={nameClassName}>
+          {currentCycleFestival.name}
+        </span>
+      )}
+    </div>
   );
 }
 
